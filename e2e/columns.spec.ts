@@ -57,9 +57,13 @@ test("a frozen column stays at the left edge while the table scrolls sideways", 
   await container.evaluate((el) => (el.style.width = "420px"));
   const scrollable = await container.evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(scrollable, "the table is wider than its box").toBeGreaterThan(50);
+  // A frozen column learns its neighbours' new widths one frame after a resize
+  // (a ResizeObserver, then a render). Measured inside that frame, it was 12px
+  // off and the test failed about one run in ten under the full suite.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 
-  // Positions are measured from the table's own left edge. The page itself can
-  // still shift a scrollbar's width as it settles, and that isn't the table.
+  // Positions are measured from the table's own left edge, so the page moving
+  // around it can't count.
   const fromTableEdge = async (name: string) => {
     const box = (await container.boundingBox())!;
     return (await header(page, name).boundingBox())!.x - box.x;

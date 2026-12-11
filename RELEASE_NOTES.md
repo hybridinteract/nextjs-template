@@ -53,8 +53,10 @@ conflict. Take fixes one by one instead. What changes for code built on 0.4.0:
   it. The choice is saved per table in the browser. `freeze` and `hideable` on a column set
   the page's default. `e2e/columns.spec.ts`.
 - **The modal:** Tab stays inside the top panel, focus moves in when it opens, Enter
-  submits, a panel opened from a panel works, and `kicker` and `description` lines.
-  `e2e/modal.spec.ts` has three new tests.
+  submits, a panel opened from a panel works, and `kicker` and `description` lines. The X
+  floats outside the panel: above the middle of a centred dialog or a phone's sheet, and
+  left of a side panel. `e2e/modal.spec.ts` has four new
+  tests.
 - **Areas with a side menu** (`SectionFrame`, rule 08). A part of the app with many pages
   lists them in a side menu that folds and remembers it, turns into a "pick a page" sheet on
   a phone, hides pages you can't open, and puts them in ⌘K. The design page is built as one,

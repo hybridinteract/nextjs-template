@@ -22,7 +22,17 @@ test("the design pages show every section, and their dialogs open", async ({ pag
 
   await page.goto("/dashboard/design/content");
   await page.getByRole("button", { name: "Centred" }).click();
-  await expect(page.getByRole("dialog", { name: "New order" })).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "New order" });
+  await expect(dialog).toBeVisible();
+
+  // Its X floats above it, in the middle, on a laptop and a phone alike.
+  // Polled: the dialog is still rising when it first appears.
+  const close = dialog.getByLabel("Close");
+  const gapAbove = async () => (await dialog.boundingBox())!.y - ((await close.boundingBox())!.y + 44);
+  await expect.poll(gapAbove).toBeGreaterThan(0);
+  const box = (await dialog.boundingBox())!;
+  const x = (await close.boundingBox())!;
+  expect(x.x + x.width / 2).toBeCloseTo(box.x + box.width / 2, 0);
 });
 
 test("the design pages never scroll sideways", async ({ page }) => {

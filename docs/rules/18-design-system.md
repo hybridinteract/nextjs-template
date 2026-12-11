@@ -188,6 +188,12 @@ fonts, the logo and the names. Never the token names and never the parts. The li
   asks "Discard your changes?" first. Escape in a dropdown or a confirm question over a panel
   closes only that, and in a panel opened from a panel it closes only the top one. Tab stays
   inside the top panel. Focus goes back to what opened it.
+- **The X.** It floats outside the panel, a round card on the veil, so it reads as "leave"
+  rather than as one of the panel's own buttons. Above the middle of a centred dialog and
+  of a phone's sheet. Left of a side panel, level with its title, since a side panel's top
+  is near the screen's. Each keeps a strip of veil free for it. A side panel that fills the
+  width (`panel`, `full`, `content`) has no strip on its left, so there the X stays in the
+  header.
 - The sidebar folds from the round button on its edge, in two beats: labels fade out, then the
   menu narrows. Nothing inside it moves. Use `FOLD_FADE` and `FOLD_APPEAR` from
   `components/layout/fold.ts` for anything new in it, never `sidebar-folded:hidden`, which

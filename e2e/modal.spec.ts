@@ -154,3 +154,51 @@ test("a panel opened from a panel takes Escape and Tab, and the first stays open
   await expect(top).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Widget 05" })).toBeVisible();
 });
+
+test("the X floats outside the panel: left of a side panel, above a phone's sheet", async ({ page, isMobile }) => {
+  // The X outside the panel only works with a strip of veil kept free for it.
+  // If the panel grew over that strip, the X would sit on the panel's own
+  // content, or off the screen, and there'd be no way to tap it.
+  await openDetail(page);
+  const dialog = page.getByRole("dialog");
+  // Measured once the panel stops moving: it is still sliding in when it first
+  // appears, and an X on a rising sheet is on the screen too easily.
+  let lastY = Number.NaN;
+  const settled = async () => {
+    const y = Math.round((await dialog.boundingBox())!.y);
+    const still = y === lastY;
+    lastY = y;
+    return still;
+  };
+  await expect.poll(settled).toBe(true);
+  const panel = (await dialog.boundingBox())!;
+  const close = (await page.getByLabel("Close").boundingBox())!;
+
+  if (isMobile) {
+    expect(close.y + close.height, "the X ends above the sheet").toBeLessThan(panel.y);
+    expect(close.y, "the X is on the screen").toBeGreaterThanOrEqual(0);
+    expect(close.x + close.width / 2, "the X is centred").toBeCloseTo(panel.x + panel.width / 2, 0);
+  } else {
+    expect(close.x + close.width, "the X ends before the panel starts").toBeLessThan(panel.x);
+    expect(close.x, "the X is on the screen").toBeGreaterThanOrEqual(0);
+  }
+  await page.getByLabel("Close").click();
+  await expect(dialog).toBeHidden();
+});
+
+test("at 700px, a small tablet, the panel is a sheet, like the rest of the phone layout", async ({ page, isMobile }) => {
+  // Below 768px the app is a phone: tab bar, top bar. The panel's layout once
+  // switched at 640px and its animation at 768px, so in between a side panel
+  // rose from the bottom. Both must switch at the same width.
+  test.skip(isMobile, "The phone project already runs below 640px.");
+  await page.setViewportSize({ width: 700, height: 900 });
+  await openDetail(page);
+  const panel = page.getByRole("dialog");
+  // Polled: the sheet is still rising when it first appears.
+  const bottomEdge = async () => {
+    const box = (await panel.boundingBox())!;
+    return Math.round(box.y + box.height);
+  };
+  await expect.poll(bottomEdge, { message: "the sheet sits on the bottom edge" }).toBe(900);
+  expect((await panel.boundingBox())!.width, "the sheet spans the screen").toBeGreaterThanOrEqual(699);
+});

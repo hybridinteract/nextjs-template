@@ -238,8 +238,12 @@ export function DataTable<T>({
         <Table>
           <TableHeader>
             <TableRow>
+              {/* min-w-10: a table squeezed narrower than its columns shrinks every
+                  column to its content, and this one would drop to 28px, the box
+                  touching the next column. Held at 40px it also never moves the
+                  frozen columns beside it, which take a frame to catch up. */}
               {selectable && (
-                <TableHead ref={selectHead} className={cn("w-10", anyFrozen && "sticky z-10")} {...selectFrozen}>
+                <TableHead ref={selectHead} className={cn("w-10 min-w-10", anyFrozen && "sticky z-10")} {...selectFrozen}>
                   <Checkbox
                     checked={allSelected ? true : someSelected ? "indeterminate" : false}
                     onCheckedChange={() => onToggleAll?.()}
