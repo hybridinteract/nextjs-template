@@ -43,6 +43,18 @@ const SCENARIOS = [
     ],
   },
   {
+    // In an area, the page sits under the area's folder and joins its side
+    // menu. section-frame.test.ts fails if a page folder is missing from the menu.
+    name: "a module in an area",
+    steps: [{ args: ["startdomain", "ProbeCategory", "--area", "design"] }],
+    tests: ["src/components/layout/section-frame.test.ts"],
+  },
+  {
+    // An area that isn't in areas.ts must stop before writing anything.
+    name: "an area that doesn't exist",
+    steps: [{ args: ["startdomain", "ProbeCategory", "--area", "nowhere"], fails: true }],
+  },
+  {
     name: "without permissions",
     steps: [{ args: ["remove", "permissions"] }, { args: ["startdomain", "ProbeCategory"] }],
   },
@@ -89,6 +101,7 @@ function runScenario(scenario) {
     for (const step of scenario.steps) runStep(dir, step);
     run(dir, "npx", ["tsc", "--noEmit"]);
     run(dir, "npx", ["eslint", "src", "--max-warnings", "0"]);
+    if (scenario.tests) run(dir, "npx", ["vitest", "run", ...scenario.tests]);
     rmSync(dir, { recursive: true, force: true });
     return { ok: true };
   } catch (error) {

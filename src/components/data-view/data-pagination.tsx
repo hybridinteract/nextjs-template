@@ -15,7 +15,7 @@ export function DataPagination({ page, pageSize, total, onPageChange }: DataPagi
   if (pageCount <= 1) return null;
 
   return (
-    <div className="flex items-center justify-between text-[13px] sm:text-xs text-muted-foreground">
+    <div className="flex items-center justify-between text-small text-muted-foreground">
       <span>{total} total</span>
       <div className="flex items-center gap-2">
         <Button

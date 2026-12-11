@@ -6,15 +6,31 @@ import {
 	useCallback,
 	useSyncExternalStore,
 	useState,
-	useId,
 	createContext,
 	useContext,
+	useId,
 } from "react";
 import { createPortal } from "react-dom";
-import { motion } from "motion/react";
+import { LayoutGroup, motion } from "motion/react";
 import { X, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DURATION, EASE_SPRING, EASE_STANDARD } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
+
+/**
+ * Wraps the body and footer in a form, so the browser's own Enter-to-submit
+ * works. On Enter the browser clicks the form's submit button, which runs that
+ * button's onClick; the submit that follows is cancelled, so nothing reloads.
+ * `contents` keeps the panel's flex layout as if the form were not there.
+ */
+function FormShell({ asForm, children }: { asForm: boolean; children: React.ReactNode }) {
+	if (!asForm) return <>{children}</>;
+	return (
+		<form className="contents" noValidate onSubmit={(event) => event.preventDefault()}>
+			{children}
+		</form>
+	);
+}
 
 /* ── Mode context ─────────────────────────────────────────────── */
 
@@ -46,8 +62,8 @@ const PANEL_SIZE_CLASS: Record<Exclude<ModalSize, "full" | "content">, string> =
 	panel: "sm:max-w-[calc(100%-1rem)] sm:m-2",
 };
 
-// A centred dialog's widths. The full-width sizes make no sense in the middle of
-// the screen, so they are refused below.
+// A centred dialog's widths. The full-width sizes make no sense in the middle
+// of the screen, so they are refused below.
 const CENTER_SIZE_CLASS: Record<"small" | "medium" | "large" | "xlarge", string> = {
 	small: "max-w-md",
 	medium: "max-w-2xl",
@@ -55,17 +71,47 @@ const CENTER_SIZE_CLASS: Record<"small" | "medium" | "large" | "xlarge", string>
 	xlarge: "max-w-6xl",
 };
 
+/**
+ * Where focus sits while a confirm question (alertdialog), a Select (listbox),
+ * a dropdown menu (menu) or a popover such as SearchableSelect is open.
+ */
+const FLOATING_LAYERS = '[role="alertdialog"], [role="listbox"], [role="menu"], [data-radix-popper-content-wrapper]';
+
 /** How long the open/close slide takes. Drives both the animation and the unmount. */
-const TRANSITION_MS = 350;
+const TRANSITION_MS = DURATION.slow * 1000;
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const FOCUSABLE =
+	'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-// The centred dialog rises a little as it fades in, then leaves quicker than it
-// came. Its exit has to stay shorter than TRANSITION_MS, or the unmount timer
-// cuts it off mid-fade.
-const CENTER_HIDDEN = { opacity: 0, y: 14, scale: 0.98 };
-const CENTER_SHOWN = { opacity: 1, y: 0, scale: 1 };
-const CENTER_EXIT_S = 0.22;
+/** Only the top modal keeps the focus: a form opened from a form sits above it in the DOM. */
+function isTopModal(panel: HTMLElement): boolean {
+	const modals = document.querySelectorAll("[data-modal-panel]");
+	return modals[modals.length - 1] === panel;
+}
+
+/**
+ * Tab and Shift+Tab wrap inside the panel, so the keyboard never walks the
+ * page behind it. Menus and confirm questions above the panel hold their own
+ * focus, so a Tab inside one is left alone.
+ */
+function keepTabInside(panel: HTMLElement, e: KeyboardEvent) {
+	if (e.target instanceof Element && e.target.closest(FLOATING_LAYERS)) return;
+	const focusables = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+	if (focusables.length === 0) return;
+	const first = focusables[0];
+	const last = focusables[focusables.length - 1];
+	const active = document.activeElement;
+	const outside = !panel.contains(active);
+	if (e.shiftKey && (outside || active === first || active === panel)) {
+		e.preventDefault();
+		last.focus();
+		return;
+	}
+	if (!e.shiftKey && (outside || active === last)) {
+		e.preventDefault();
+		first.focus();
+	}
+}
 
 export interface ModalTab {
 	id: string;
@@ -77,6 +123,18 @@ interface ModalProps {
 	isOpen: boolean;
 	onClose: () => void;
 	title: string;
+	/**
+	 * Where it opens on a laptop. "side" (default): a panel at the right, for
+	 * opening a record from a list to view or edit it. "center": the design
+	 * dialog in the middle of the screen, for starting something new (an order,
+	 * a payment). On a phone both are the same bottom sheet. Only small, medium,
+	 * large and xlarge can be centred.
+	 */
+	placement?: "side" | "center";
+	/** A short line above the title, with an icon: the module it belongs to ("Orders"). */
+	kicker?: React.ReactNode;
+	/** One line under the title: what this does. Hidden on a phone. */
+	description?: string;
 	children: React.ReactNode;
 	size?: ModalSize;
 	/** Current mode — "view" shows read-only, "edit" shows form inputs */
@@ -104,13 +162,6 @@ interface ModalProps {
 	 */
 	slideFrom?: "bottom" | "right";
 	/**
-	 * Where it opens on a laptop. "side" (default) is a panel at the right, for
-	 * opening a record from a list to view or edit it. "center" is a dialog in the
-	 * middle of the screen, for starting something new. On a phone both are the
-	 * same bottom sheet. Only small, medium, large and xlarge can be centred.
-	 */
-	placement?: "side" | "center";
-	/**
 	 * True while the form inside holds work the user has not saved.
 	 *
 	 * The modal's **own** close affordances — Escape, a backdrop click and the header
@@ -130,12 +181,23 @@ interface ModalProps {
 	 * forms that remain mounted for the exit animation otherwise keep their draft.
 	 */
 	onDiscard?: () => void;
+	/**
+	 * True by default: the body and footer sit in one `<form>`, so Enter in a
+	 * text box presses the footer button marked `type="submit"`, as on any web
+	 * form (the browser skips it while it is disabled). That button keeps its
+	 * own onClick. Pass false only when the body holds a `<form>` of its own:
+	 * forms cannot nest.
+	 */
+	asForm?: boolean;
 }
 
 function ModalPanel({
 	isOpen,
 	onClose,
 	title,
+	placement = "side",
+	kicker,
+	description,
 	children,
 	size = "small",
 	mode = "edit",
@@ -147,22 +209,21 @@ function ModalPanel({
 	onTabChange,
 	bodyClassName,
 	slideFrom = "bottom",
-	placement = "side",
 	isDirty = false,
 	onDiscard,
+	asForm = true,
 }: ModalProps) {
-	// Checked on every device, so a wrong size fails on the laptop it was built on,
-	// not first on a phone where both placements look the same.
-	if (placement === "center" && !(size in CENTER_SIZE_CLASS)) {
-		throw new Error(`Modal: size "${size}" cannot be centred. Use small, medium, large or xlarge.`);
-	}
-	const titleId = useId();
-
 	// Keep the portal in the DOM until the exit animation finishes. Raised during
 	// render rather than in an effect: an effect paints one empty frame first, so
 	// the panel visibly pops in instead of sliding.
 	const [show, setShow] = useState(isOpen);
 	if (isOpen && !show) setShow(true);
+	const titleId = useId();
+	const tabRowId = useId();
+
+	// The body rises in when you pick a tab, not when the panel opens: the
+	// panel's own slide is the arrival then. Cleared on close, below.
+	const [pickedATab, setPickedATab] = useState(false);
 
 	// Lowered on a timer rather than Motion's `onAnimationComplete`, which
 	// does not fire for this setup at all — the panel would slide out of view and
@@ -186,7 +247,10 @@ function ModalPanel({
 	const [wasOpen, setWasOpen] = useState(isOpen);
 	if (wasOpen !== isOpen) {
 		setWasOpen(isOpen);
-		if (!isOpen) setConfirmingDiscard(false);
+		if (!isOpen) {
+			setConfirmingDiscard(false);
+			setPickedATab(false);
+		}
 	}
 
 	/** Every close path the modal owns goes through here. */
@@ -204,19 +268,35 @@ function ModalPanel({
 		onClose();
 	}, [onClose, onDiscard]);
 
+	const panelRef = useRef<HTMLDivElement>(null);
+
 	const handleKeyDown = useCallback(
 		(e: KeyboardEvent) => {
+			const panel = panelRef.current;
+			if (e.key === "Tab" && isOpen && panel && isTopModal(panel)) {
+				keepTabInside(panel, e);
+				return;
+			}
 			if (e.key !== "Escape" || !isOpen) return;
-			// A Radix layer inside the panel (a Select's list, a popover, the delete
-			// confirm) closes itself on Escape and marks the key handled. Closing the
-			// panel as well would throw it away for a key meant for the dropdown.
-			if (e.defaultPrevented) return;
+			// Every open panel listens on the document. Only the top one answers, or
+			// one Escape in a panel opened from a panel closed both.
+			if (panel && !isTopModal(panel)) return;
 			// While the prompt is up, Escape means "no, keep editing" — the safe answer.
 			// Letting it fall through would make one key both raise the guard and defeat it.
+			// First, because the prompt is an alertdialog too.
 			if (confirmingDiscard) {
 				setConfirmingDiscard(false);
 				return;
 			}
+			// A confirm question, dropdown or menu open above the panel holds the
+			// focus and closes itself on this Escape. Without this check the same
+			// Escape also closed the panel under it, with any typing in it.
+			if (e.target instanceof Element && e.target.closest(FLOATING_LAYERS)) return;
+			// A Radix layer inside the panel (a Select's list, a popover) closes
+			// itself on Escape and marks the key handled, even when focus has
+			// already left it. Closing the panel as well would throw it away for a
+			// key meant for the dropdown. e2e/modal.spec.ts guards it.
+			if (e.defaultPrevented) return;
 			requestClose();
 		},
 		[isOpen, confirmingDiscard, requestClose],
@@ -248,6 +328,18 @@ function ModalPanel({
 				}
 			};
 		}
+	}, [isOpen]);
+
+	// Focus moves into the panel when it opens, after the opener is remembered
+	// above. A field with autoFocus inside the panel keeps its focus.
+	useEffect(() => {
+		if (!isOpen) return;
+		const timer = setTimeout(() => {
+			const panel = panelRef.current;
+			if (!panel || panel.contains(document.activeElement) || !isTopModal(panel)) return;
+			panel.focus({ preventScroll: true });
+		}, 0);
+		return () => clearTimeout(timer);
 	}, [isOpen]);
 
 	const mounted = useSyncExternalStore(
@@ -286,8 +378,8 @@ function ModalPanel({
 
 	const transition = {
 		type: "tween" as const,
-		ease: EASE,
-		duration: TRANSITION_MS / 1000,
+		ease: EASE_STANDARD,
+		duration: DURATION.slow,
 	};
 
 	// Horizontal entry is a desktop-only affordance; the mobile bottom sheet is
@@ -298,22 +390,26 @@ function ModalPanel({
 		? { x: isOpen ? 0 : "100%" }
 		: { y: isOpen ? 0 : "100%" };
 
+	// The centred dialog: in the middle of the screen, it rises 14px and
+	// grows from 98% on the spring, then leaves quicker than it came. Only on a
+	// laptop. A phone keeps the bottom sheet, grab handle and all.
+	if (placement === "center" && !(size in CENTER_SIZE_CLASS)) {
+		throw new Error(`Modal: size "${size}" cannot be centred. Use small, medium, large or xlarge.`);
+	}
 	const centered = placement === "center" && isDesktop;
-	const centerTransition = isOpen ? transition : { ease: EASE, duration: CENTER_EXIT_S };
-	const panelClass = centered
-		? cn(
-				"pointer-events-auto relative flex max-h-full w-full flex-col rounded-3xl border border-border bg-card text-card-foreground shadow-2xl",
-				CENTER_SIZE_CLASS[size as keyof typeof CENTER_SIZE_CLASS],
-			)
-		: `pointer-events-auto absolute bottom-0 left-0 right-0 sm:relative sm:bottom-auto sm:left-auto sm:right-auto w-full sm:w-auto sm:flex-1 bg-card text-card-foreground border border-border shadow-2xl flex flex-col rounded-t-3xl sm:rounded-3xl max-h-[92dvh] sm:max-h-full ${panelSizeClass}`;
+	const centerHidden = { opacity: 0, y: 14, scale: 0.98 };
+	const centerTransition = isOpen
+		? { duration: DURATION.slow, ease: EASE_SPRING, opacity: { duration: DURATION.base, ease: EASE_STANDARD } }
+		: { duration: DURATION.base, ease: EASE_STANDARD };
 
+	// `--z-modal`, not a bare number. Every portalled popper sits above it on
+	// the ladder in globals.css, which is what keeps a <Select> in here usable.
 	const modalContent = show ? (
-		// `--z-modal`, not a bare number. Every portalled popper sits above it on
-		// the ladder in globals.css, which is what keeps a <Select> in here usable.
 		<div className="fixed inset-0 z-(--z-modal)">
-			{/* Backdrop */}
+			{/* Backdrop: the blurred veil (`veil` in globals.css, where its cost on
+			    machines without a graphics card is written down). */}
 			<motion.div
-				className="absolute inset-0 bg-black/40"
+				className="absolute inset-0 veil"
 				initial={{ opacity: 0 }}
 				animate={{ opacity: isOpen ? 1 : 0 }}
 				transition={transition}
@@ -330,29 +426,62 @@ function ModalPanel({
 				}
 				style={centered ? undefined : containerStyle}
 			>
-				{/* Panel — bottom sheet on mobile, side panel or centred dialog on desktop.
-				    No aria-modal: the Select lists and popovers inside it portal to
-				    <body>, outside this element, and aria-modal tells a screen reader
-				    everything outside the dialog is out of reach. */}
+				{/* Panel — bottom sheet on mobile, side panel on desktop */}
 				<motion.div
+					ref={panelRef}
+					data-modal-panel=""
 					role="dialog"
+					// No aria-modal, on purpose. The Select lists and popovers inside the
+					// panel portal to <body>, outside this element, and aria-modal tells a
+					// screen reader everything outside the dialog is out of reach. Herbally
+					// IP sets it. Nobody has checked that with a screen reader yet, and
+					// Chrome's own accessibility tree can't show it. Tab still stays
+					// inside the panel (keepTabInside), which needs no aria-modal.
 					aria-labelledby={titleId}
-					initial={centered ? CENTER_HIDDEN : panelInitial}
-					animate={centered ? (isOpen ? CENTER_SHOWN : CENTER_HIDDEN) : panelAnimate}
+					tabIndex={-1}
+					initial={centered ? centerHidden : panelInitial}
+					animate={centered ? (isOpen ? { opacity: 1, y: 0, scale: 1 } : centerHidden) : panelAnimate}
 					transition={centered ? centerTransition : transition}
-					className={panelClass}
+					className={
+						centered
+							? cn("pointer-events-auto relative flex max-h-full w-full outline-none flex-col rounded-3xl bg-card text-card-foreground shadow-pop", CENTER_SIZE_CLASS[size as keyof typeof CENTER_SIZE_CLASS])
+							: `pointer-events-auto outline-none absolute bottom-0 left-0 right-0 sm:relative sm:bottom-auto sm:left-auto sm:right-auto w-full sm:w-auto sm:flex-1 bg-card text-card-foreground shadow-pop flex flex-col rounded-t-3xl sm:rounded-3xl max-h-[92dvh] sm:max-h-full ${panelSizeClass}`
+					}
 					style={{ willChange: "transform" }}
 				>
 					{/* Drag handle — mobile only */}
 					<div className="flex w-full shrink-0 justify-center pt-3 pb-1.5 sm:hidden">
-						<div className="h-1.5 w-12 rounded-full bg-border/60" />
+						<div className="h-1.5 w-12 rounded-full bg-foreground/15" />
 					</div>
 
-					{/* Header */}
-					<div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3.5 sm:px-6 sm:py-4 bg-card rounded-t-3xl sm:rounded-t-3xl">
-						<h2 id={titleId} className="truncate text-base font-semibold sm:text-lg">
-							{title}
-						</h2>
+					{/* Header. Centred, it drops the rule under it and takes the page
+					    title's size. */}
+					<div
+						className={cn(
+							"flex shrink-0 justify-between gap-2 rounded-t-3xl bg-card",
+							centered ? "items-start px-6 pt-6 pb-2" : "border-b border-border px-4 py-3.5 sm:px-6 sm:py-4",
+							!centered && (kicker || description ? "items-start" : "items-center"),
+						)}
+					>
+						<div className="min-w-0">
+							{kicker && (
+								<p className="mb-1 flex items-center gap-1.5 text-small font-semibold text-brand-accent [&_svg]:size-3.5">
+									{kicker}
+								</p>
+							)}
+							<h2
+								id={titleId}
+								className={cn(
+									"truncate font-display tracking-tight",
+									centered ? "text-title" : "text-xl font-semibold sm:text-2xl",
+								)}
+							>
+								{title}
+							</h2>
+							{description && (
+								<p className="mt-1 text-small text-muted-foreground max-sm:hidden">{description}</p>
+							)}
+						</div>
 						<div className="flex shrink-0 items-center gap-1">
 							{headerActions}
 							{headerActions && <div className="mx-1 h-4 w-px bg-border" />}
@@ -369,7 +498,7 @@ function ModalPanel({
 							<button
 								type="button"
 								onClick={requestClose}
-								className="rounded-lg p-2 transition-colors hover:bg-muted"
+								className="rounded-full bg-muted p-2 transition-colors duration-100 hover:bg-foreground/8"
 								aria-label="Close"
 							>
 								<X className="h-4 w-4" />
@@ -380,41 +509,82 @@ function ModalPanel({
 					{/* Optional Tabs */}
 					{tabs && tabs.length > 0 && activeTab && onTabChange && (
 						<div className="shrink-0 border-b border-border px-4 py-2 sm:px-6 bg-card overflow-x-auto scrollbar-hide">
-							<div className="flex flex-nowrap gap-1 rounded-lg bg-muted/50 p-1 w-fit border border-border/40">
-								{tabs.map((tab) => {
-									const Icon = tab.icon;
-									const isActive = activeTab === tab.id;
-									const btnClass = isActive
-										? "bg-card text-foreground shadow-sm ring-1 ring-border/50"
-										: "text-muted-foreground hover:text-foreground hover:bg-muted/80";
-									return (
-										<button
-											key={tab.id}
-											type="button"
-											onClick={() => onTabChange!(tab.id)}
-											className={`flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-all shrink-0 whitespace-nowrap ${btnClass}`}
-										>
-											{Icon && <Icon className="h-3.5 w-3.5" />}
-											{tab.label}
-										</button>
-									);
-								})}
-							</div>
+							{/* `isolate` keeps every pill under every label, so the
+							    pill never covers a tab's word as it slides past. */}
+							<LayoutGroup id={tabRowId}>
+								<div className="isolate flex flex-nowrap gap-1 rounded-full bg-muted p-1 w-fit">
+									{tabs.map((tab) => {
+										const Icon = tab.icon;
+										const isActive = activeTab === tab.id;
+										const btnClass = isActive
+											? "text-foreground"
+											: "text-muted-foreground hover:text-foreground hover:bg-muted/80";
+										return (
+											<button
+												key={tab.id}
+												type="button"
+												onClick={() => {
+													setPickedATab(true);
+													onTabChange!(tab.id);
+												}}
+												className={`relative flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-small font-medium transition-colors duration-160 shrink-0 whitespace-nowrap ${btnClass}`}
+											>
+												{/* One white pill that slides to the tab you pick, like the page's tabs. */}
+												{isActive && (
+													<motion.span
+														data-slot="modal-tab-pill"
+														layoutId="modal-tab-pill"
+														aria-hidden
+														className="absolute inset-0 -z-10 rounded-full bg-card shadow-sm"
+														transition={{ duration: DURATION.base, ease: EASE_STANDARD }}
+													/>
+												)}
+												{Icon && <Icon className="h-3.5 w-3.5" />}
+												{tab.label}
+											</button>
+										);
+									})}
+								</div>
+							</LayoutGroup>
 						</div>
 					)}
 
+					<FormShell asForm={asForm}>
 					{/* Scrollable body */}
-					<div className={cn("flex-1 overflow-y-auto px-4 pt-4 pb-20 sm:px-6 sm:pt-5 sm:pb-5", bodyClassName)}>
+					<div
+						className={cn(
+							centered
+								? "flex-1 overflow-y-auto px-6 pt-3 pb-5"
+								: "flex-1 overflow-y-auto px-4 pt-4 pb-20 sm:px-6 sm:pt-5 sm:pb-5",
+							bodyClassName,
+						)}
+					>
 						<ModalModeCtx.Provider value={mode}>
-							{children}
+							{/* Keyed by the tab so a picked tab's body rises in, the way a page's tab does. */}
+							{tabs ? (
+								<div key={activeTab} data-slot="modal-tab-body" className={pickedATab ? "animate-rise" : undefined}>
+									{children}
+								</div>
+							) : (
+								children
+							)}
 						</ModalModeCtx.Provider>
 					</div>
 
 					{/* Optional sticky footer — safe-area padding keeps action buttons
 					    clear of the phone's home indicator on the mobile bottom sheet. */}
 					{footer && (
-						<div className="shrink-0 border-t border-border [padding-bottom:env(safe-area-inset-bottom)] sm:[padding-bottom:0px]">{footer}</div>
+						<div
+							className={
+								centered
+									? "shrink-0 pb-2"
+									: "shrink-0 border-t border-border [padding-bottom:env(safe-area-inset-bottom)] sm:[padding-bottom:0px]"
+							}
+						>
+							{footer}
+						</div>
 					)}
+					</FormShell>
 
 					{/* Discard guard — covers the panel so the answer cannot be skipped by
 					    clicking past it, and sits inside the panel so it travels with the
@@ -469,6 +639,9 @@ function ModalPanel({
 type LatchedProps = Pick<
 	ModalProps,
 	| "title"
+	| "placement"
+	| "kicker"
+	| "description"
 	| "children"
 	| "footer"
 	| "headerActions"
@@ -478,13 +651,13 @@ type LatchedProps = Pick<
 	| "mode"
 	| "onModeChange"
 	| "size"
-	| "placement"
 	| "bodyClassName"
+	| "asForm"
 >;
 
 /**
- * Side panel on desktop (or a centred dialog, with `placement="center"`), bottom
- * sheet on mobile.
+ * Side panel on desktop (or a centred dialog, with `placement="center"`),
+ * bottom sheet on mobile.
  *
  * This outer component does one thing: hold the last props the panel was open
  * with, so the exit animation still has something to render. Everything else
@@ -526,3 +699,26 @@ export function Modal(props: ModalProps) {
 	);
 }
 /* eslint-enable react-hooks/refs */
+
+/**
+ * A modal's footer row: an optional note on the left, then the buttons, the
+ * primary one last. When the buttons leave the note too little room, they move
+ * to a line of their own under it. On a phone the note hides and the buttons
+ * share the width.
+ */
+export function ModalFooter({ note, children }: { note?: React.ReactNode; children: React.ReactNode }) {
+	// The note's min width is what pushes the buttons down: before it, four buttons
+	// on an order squeezed the note into a column a word or two wide.
+	// The buttons wrap as one group, so they never split around the note.
+	// A button that doesn't fit takes a line of its own. Without the wrap it
+	// pushed the first one off the screen. On a phone the buttons share the width,
+	// links too: Print confirmation is a link styled as a button.
+	return (
+		<div className="flex flex-wrap items-center justify-end gap-x-2.5 gap-y-3 px-4 py-3 sm:px-6 sm:py-4">
+			{note && <p className="min-w-56 flex-1 text-small text-muted-foreground max-sm:hidden">{note}</p>}
+			<div className="flex flex-wrap items-center justify-end gap-2.5 max-sm:flex-1 max-sm:[&>*]:flex-1">
+				{children}
+			</div>
+		</div>
+	);
+}

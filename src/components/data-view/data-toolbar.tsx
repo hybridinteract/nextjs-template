@@ -61,6 +61,8 @@ export interface DataToolbarProps {
   leading?: ReactNode;
   /** Right-aligned actions (e.g. an "Add" button). */
   actions?: ReactNode;
+  /** DataView's Columns button, beside Sort. */
+  columnMenu?: ReactNode;
   totalCount?: number;
   entityName?: string;
   className?: string;
@@ -73,6 +75,7 @@ export function DataToolbar({
   searchPlaceholder = "Search…",
   leading,
   actions,
+  columnMenu,
   totalCount,
   entityName,
   className,
@@ -99,6 +102,7 @@ export function DataToolbar({
         <div className="flex flex-wrap items-center gap-2">
           {hasFilters && <FilterControl filters={filters} params={params} entityName={entityName} />}
           {hasSort && <SortMenu options={sortOptions} params={params} />}
+          {columnMenu}
           {actions}
         </div>
       </div>
@@ -113,7 +117,7 @@ export function DataToolbar({
       )}
 
       {totalCount !== undefined && entityName && (
-        <p className="text-[13px] sm:text-xs text-muted-foreground">
+        <p className="text-small text-muted-foreground">
           <span className="font-semibold text-foreground tabular-nums">{totalCount}</span> {entityName}
         </p>
       )}
@@ -139,7 +143,7 @@ function FilterControl({
       <ListFilter className="size-4" />
       Filters
       {count > 0 && (
-        <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-[10px]">
+        <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-micro">
           {count}
         </Badge>
       )}

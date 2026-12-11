@@ -47,6 +47,8 @@ test("signing out does not tell you your session ended", async ({ page, isMobile
 
   await page.getByRole("button", { name: /test@example\.com/ }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
+  // Sign out asks first, so a stray tap doesn't throw away a half-filled form.
+  await page.getByRole("alertdialog", { name: "Sign out?" }).getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 
@@ -68,6 +70,8 @@ test("signing out revokes the session on the backend, not just in the browser", 
 
   await page.getByRole("button", { name: /test@example\.com/ }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
+  // Sign out asks first, so a stray tap doesn't throw away a half-filled form.
+  await page.getByRole("alertdialog", { name: "Sign out?" }).getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login/);
 
   // Put the old token back, the way someone who copied it would, and try it.

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/app/(dashboard)/config";
-
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME ?? "My App";
+import { APP_NAME } from "@/lib/brand";
+import { BrandMark } from "@/components/layout/brand-mark";
 
 /**
  * The public site: pages anyone can read without signing in. The home page,
@@ -20,9 +20,9 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <header className="border-b border-border">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" className="font-semibold text-foreground">
-            {APP_NAME}
+        <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
+          <Link href="/" className="rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
+            <BrandMark />
           </Link>
           {/* Right for someone already signed in too: the proxy sends them from
               the login page straight to the dashboard. Reading the cookie here
@@ -34,7 +34,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       </header>
       <main className="flex-1">{children}</main>
       <footer className="border-t border-border">
-        <div className="mx-auto w-full max-w-5xl px-4 py-6 text-sm text-muted-foreground sm:px-6">
+        <div className="mx-auto w-full max-w-5xl px-4 py-6 text-small text-muted-foreground sm:px-6">
           {APP_NAME}
         </div>
       </footer>

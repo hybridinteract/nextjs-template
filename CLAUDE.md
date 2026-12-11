@@ -161,6 +161,9 @@ const { data, isLoading, isPending, error, refetch } = useOrders(dv.apiParams);
   or `apiParams` sends the joined string. A multi-select or reference filter needs a backend
   param that takes a list. Past four filters the Filters button opens a panel that applies in
   one write. Applied filters show as removable pills.
+- Columns: `freeze: true` keeps a column at the left edge, `hideable: false` keeps it on
+  screen. Everyone can hide, show and pin columns from the Columns button, saved per table
+  in their browser. Give the name column both.
 - `useSearchParams` needs dynamic rendering — already handled by
   `app/(dashboard)/dashboard/layout.tsx` exporting `dynamic = "force-dynamic"`.
 
@@ -189,6 +192,11 @@ palette with no extra work. It is also the only place to switch between light an
 owns `dashboardNavItems` (each with `permission`/`permissions` and a `group` label that sets
 the sidebar section) and the `ROUTES` constants. Import route strings from `ROUTES`; never
 inline `/dashboard/orders`.
+
+**Areas.** A part of the app with many pages (Settings, Accounting) gets its own side menu:
+a `MenuArea` in `app/(dashboard)/areas.ts`, listed in `MENU_AREAS`, and a `layout.tsx`
+rendering `<SectionFrame>`. Copy `/dashboard/design`, which is built this way.
+`startdomain <Name> --area <slot>` builds a module inside one.
 
 **Provider stack.** `app/layout.tsx` holds fonts, metadata and `ThemeProvider`, nothing else.
 `(auth)` and `(dashboard)` each mount `<AppProviders>`: `QueryProvider` → `<Toaster>` →

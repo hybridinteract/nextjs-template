@@ -1,5 +1,23 @@
 import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// tailwind-merge only knows Tailwind's own size names. Told nothing, it reads
+// `text-small` as a colour and deletes the real colour beside it: in Herbally
+// IP a primary button with `text-small` lost its white text. Every text size,
+// shadow and animation in globals.css must be listed here, or `cn()` quietly
+// drops classes. utils.test.ts reads globals.css and fails if one is missing.
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      "font-size": [{ text: ["micro", "label", "small", "section", "title", "kpi", "display", "greeting", "hero", "id"] }],
+      shadow: [{ shadow: ["card", "lift", "pop", "quiet", "button", "pill"] }],
+      // The animations in globals.css, and tw-animate's in and out. Told
+      // nothing, it keeps both when a part swaps the sheet's slide for its
+      // own, and the one later in the stylesheet wins, not the one asked for.
+      animate: [{ animate: ["in", "out", "rise", "page-in", "page-out", "pop", "fade"] }],
+    },
+  },
+});
 
 export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));

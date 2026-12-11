@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { CheckSquare, Trash2, X } from "lucide-react";
 import { notify } from "@/lib/toast";
+import { SPRING_SETTLE } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -165,11 +166,9 @@ export function BulkActionBar({ bulk, selectedIds, entityName = "items", onDone 
           initial={{ opacity: 0, y: 32, scale: 0.92 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 24, scale: 0.95 }}
-          transition={{ type: "spring", stiffness: 420, damping: 26 }}
-          className="fixed bottom-6 left-1/2 z-(--z-modal) flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-nowrap items-center gap-2.5 overflow-x-auto overflow-y-hidden rounded-2xl border border-border bg-popover px-4 py-2.5 text-popover-foreground shadow-2xl"
+          transition={SPRING_SETTLE}
+          className="fixed bottom-6 left-1/2 z-(--z-modal) flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-nowrap items-center gap-2.5 overflow-x-auto overflow-y-hidden rounded-2xl border border-border bg-popover px-4 py-2.5 text-popover-foreground shadow-pop"
         >
-          {/* Ambient top light beam highlight */}
-          <div className="absolute inset-x-6 -top-px h-px bg-gradient-to-r from-transparent via-primary/80 to-transparent pointer-events-none" />
 
           <div className="flex shrink-0 items-center gap-2">
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm">

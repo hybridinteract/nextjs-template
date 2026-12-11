@@ -245,6 +245,7 @@ export function useDataView(config: UseDataViewConfig = {}): DataViewParams {
   }, [page, pageSize, urlSearch, sortBy, sortOrder, filters, specs]);
 
   return {
+    namespace,
     search: searchInput,
     setSearch,
     filters,

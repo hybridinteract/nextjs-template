@@ -211,6 +211,9 @@ export interface BulkConfig {
 }
 
 export interface DataViewParams {
+  /** From useDataView's config. DataView also names the table's saved column choice with it. */
+  namespace?: string;
+
   search: string;
   setSearch: (value: string) => void;
 

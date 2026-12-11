@@ -111,3 +111,46 @@ test("an untouched modal closes straight away", async ({ page }) => {
   await expect(page.getByRole("alertdialog")).toBeHidden();
   await expect(page.getByRole("heading", { name: "Widget 05" })).toBeHidden();
 });
+
+test("Enter in a field presses the panel's Save button", async ({ page }) => {
+  // The panel's body and footer sit in one <form> (Modal's `asForm`), so Enter
+  // works as on any web form. Without it, Enter did nothing in 66 of Herbally
+  // IP's modal forms: the fields and the Save button were in two separate boxes.
+  await openDetail(page);
+  await page.getByLabel("Name", { exact: true }).click();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Widget 05" }).getByText("Saved")).toBeVisible();
+});
+
+test("Tab stays inside an open panel", async ({ page }) => {
+  // Without the trap, Tab walks out of the panel into the page behind it, and
+  // someone on a keyboard types into a list they can't see.
+  await openDetail(page);
+  await page.getByLabel("Name", { exact: true }).click();
+  for (let i = 0; i < 15; i++) {
+    await page.keyboard.press("Tab");
+    const inside = await page.evaluate(() => Boolean(document.activeElement?.closest("[data-modal-panel]")));
+    expect(inside, `focus after ${i + 1} Tab presses`).toBe(true);
+  }
+});
+
+test("a panel opened from a panel takes Escape and Tab, and the first stays open", async ({ page }) => {
+  // Both panels listen on the document. Herbally IP checked which one was on
+  // top for Tab but not for Escape, so one Escape closed both.
+  await openDetail(page);
+  await page.getByRole("button", { name: "Open another panel" }).click();
+  const top = page.getByRole("dialog", { name: "Another panel" });
+  await expect(top).toBeVisible();
+
+  await top.getByLabel("Note").click();
+  for (let i = 0; i < 6; i++) await page.keyboard.press("Tab");
+  const inTop = await page.evaluate(() =>
+    document.activeElement?.closest("[data-modal-panel]")?.getAttribute("aria-labelledby"),
+  );
+  const topLabel = await top.getAttribute("aria-labelledby");
+  expect(inTop).toBe(topLabel);
+
+  await page.keyboard.press("Escape");
+  await expect(top).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Widget 05" })).toBeVisible();
+});

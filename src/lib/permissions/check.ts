@@ -35,6 +35,22 @@ export function hasPermission(
   return false;
 }
 
+/** What an account carries that a permission check reads. AuthUser has all three. */
+export interface AccountAccess {
+  role: UserRole;
+  isSuperuser: boolean;
+  effectivePermissions: string[];
+}
+
+/**
+ * The same check as `usePermission`, for a given account instead of the one in
+ * the store. For plain functions that are handed the user, such as the section
+ * menu deciding which pages to list.
+ */
+export function accountCan(account: AccountAccess, permission: Permission): boolean {
+  return hasPermission(account.role, account.isSuperuser, new Set(account.effectivePermissions), permission);
+}
+
 export function hasAnyPermission(
   role: UserRole,
   isSuperuser: boolean,

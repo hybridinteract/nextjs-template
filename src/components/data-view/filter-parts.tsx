@@ -79,14 +79,14 @@ export function FilterFrame({
           <button
             type="button"
             onClick={onClear}
-            className="text-[11px] text-muted-foreground underline-offset-2 hover:underline"
+            className="text-micro text-muted-foreground underline-offset-2 hover:underline"
           >
             Clear
           </button>
         )}
       </div>
       {config.hint && (
-        <p className="text-[11px] leading-snug text-muted-foreground">{config.hint}</p>
+        <p className="text-micro leading-snug text-muted-foreground">{config.hint}</p>
       )}
       {children}
     </div>

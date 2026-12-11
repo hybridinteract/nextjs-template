@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { AlertCircle, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
@@ -8,6 +9,8 @@ import { DataToolbar } from "./data-toolbar";
 import { DataPagination } from "./data-pagination";
 import { BulkActionBar } from "./bulk-action-bar";
 import { useRowSelection } from "./use-row-selection";
+import { ColumnMenu } from "./column-menu";
+import { arrangeColumns, useColumnPrefs } from "./use-column-prefs";
 import type {
   BulkConfig,
   BulkFieldAction,
@@ -113,6 +116,13 @@ export function DataView<T>({
   const pageIds = data.map(keyExtractor);
   const selection = useRowSelection(bulk ? pageIds : []);
 
+  // Hidden and frozen columns, saved per table in this browser. The page's path
+  // names the table, and the namespace tells two tables on one page apart.
+  const pathname = usePathname();
+  const tableKey = params.namespace ? `${pathname}#${params.namespace}` : pathname;
+  const columnPrefs = useColumnPrefs(tableKey, columns);
+  const arranged = arrangeColumns(columns, columnPrefs.prefs);
+
   // Fields the view did not special-case are derived from the toolbar's select
   // filters, so adding a filter automatically offers a matching bulk edit.
   const bulkFields: BulkFieldAction[] = bulk
@@ -156,6 +166,16 @@ export function DataView<T>({
         // after it fails, and "0 widgets" is a wrong answer, not a missing one.
         totalCount={coldLoad || error ? undefined : total}
         entityName={entityName}
+        columnMenu={
+          <ColumnMenu
+            columns={columns}
+            prefs={columnPrefs.prefs}
+            changed={columnPrefs.changed}
+            onToggleHidden={columnPrefs.toggleHidden}
+            onToggleFrozen={columnPrefs.toggleFrozen}
+            onReset={columnPrefs.reset}
+          />
+        }
       />
 
       {error ? (
@@ -180,11 +200,12 @@ export function DataView<T>({
           )}
         </div>
       ) : showEmptyState ? (
-        <div className="rounded-xl border bg-card px-6 py-16 text-center">{emptyState}</div>
+        <div className="rounded-xl border bg-card shadow-card">{emptyState}</div>
       ) : (
         <>
           <DataTable
-            columns={columns}
+            columns={arranged.columns}
+            frozenKeys={arranged.frozenKeys}
             data={data}
             isLoading={coldLoad}
             keyExtractor={keyExtractor}

@@ -1,0 +1,30 @@
+<!-- The sidebar's wash, light theme, copy B (see `wash` in src/app/globals.css).
+     A diagonal ribbon of rose, peach, turmeric, leaf, teal, periwinkle and
+     lavender, with clear gaps between some of them. The noise field pushes
+     it around so its edges swirl like ink on water. Copy A and copy B differ
+     only in the noise seed. Drawn once, so only the finished image moves. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="1100" viewBox="0 0 500 1100">
+  <defs>
+    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="1050" x2="500" y2="50">
+      <stop offset="0.1" stop-color="#EC7FA9" stop-opacity="0"/>
+      <stop offset="0.2" stop-color="#EC7FA9" stop-opacity="1"/>
+      <stop offset="0.27" stop-color="#F4A27E" stop-opacity="0.9"/>
+      <stop offset="0.31" stop-color="#F4A27E" stop-opacity="0.15"/>
+      <stop offset="0.36" stop-color="#F2C94C" stop-opacity="1"/>
+      <stop offset="0.42" stop-color="#8CCB8F" stop-opacity="1"/>
+      <stop offset="0.48" stop-color="#4DB6AC" stop-opacity="1"/>
+      <stop offset="0.53" stop-color="#4DB6AC" stop-opacity="0.2"/>
+      <stop offset="0.58" stop-color="#7B8CDE" stop-opacity="1"/>
+      <stop offset="0.65" stop-color="#B794E0" stop-opacity="1"/>
+      <stop offset="0.71" stop-color="#B794E0" stop-opacity="0.2"/>
+      <stop offset="0.76" stop-color="#EC7FA9" stop-opacity="0.7"/>
+      <stop offset="0.86" stop-color="#EC7FA9" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="500" height="1100" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.007 0.011" numOctaves="4" seed="23"/>
+      <feDisplacementMap in="SourceGraphic" scale="210" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="1.5"/>
+    </filter>
+  </defs>
+  <rect width="500" height="1100" fill="url(#g)" filter="url(#f)"/>
+</svg>

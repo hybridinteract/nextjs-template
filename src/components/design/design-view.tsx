@@ -1,45 +1,69 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
+import { AreaHome } from "@/components/layout/area-home";
+import { DESIGN_AREA } from "@/app/(dashboard)/areas";
 import { DataSection, DialogsSection } from "./content";
 import { ButtonsSection, FeedbackSection, FieldsSection, StatusSection } from "./controls";
 import { ColourSection, TypeSection } from "./foundations";
 
-const CONTENTS = [
-  ["colour", "Colour"],
-  ["type", "Type"],
-  ["buttons", "Buttons"],
-  ["fields", "Fields"],
-  ["status", "Status"],
-  ["data", "Data"],
-  ["feedback", "Feedback"],
-  ["dialogs", "Dialogs"],
-] as const;
-
 /**
- * Every shared part, in its common states. Building a screen? Find the part here
- * and copy how it is used. Adding a part? Add it here in the same change. The
- * rules behind each section are in docs/rules/10-styling.md.
+ * The design system's pages, one per group of parts. Building a screen? Find
+ * the part here and copy how it is used. Adding a part? Add it here in the same
+ * change, and add a page to DESIGN_AREA (`app/(dashboard)/areas.ts`) if it
+ * needs one. The rules behind each section are in docs/rules/10-styling.md.
  *
  * It only uses parts `ncube remove` cannot take out, so it keeps compiling
  * whatever a project removes.
+ *
+ * A client file: the home page hands the area, icons and all, to AreaHome.
  */
-export function DesignView() {
+
+export function DesignHome() {
+  return <AreaHome area={DESIGN_AREA} />;
+}
+
+export function DesignFoundations() {
+  return (
+    <DesignPage contents={[["colour", "Colour"], ["type", "Type"]]}>
+      <ColourSection />
+      <TypeSection />
+    </DesignPage>
+  );
+}
+
+export function DesignControls() {
+  return (
+    <DesignPage contents={[["buttons", "Buttons"], ["fields", "Fields"], ["status", "Status"], ["feedback", "Feedback"]]}>
+      <ButtonsSection />
+      <FieldsSection />
+      <StatusSection />
+      <FeedbackSection />
+    </DesignPage>
+  );
+}
+
+export function DesignContent() {
+  return (
+    <DesignPage contents={[["data", "Data"], ["dialogs", "Dialogs"]]}>
+      <DataSection />
+      <DialogsSection />
+    </DesignPage>
+  );
+}
+
+/** A row of jump links to the page's sections, then the sections. */
+function DesignPage({ contents, children }: { contents: [id: string, label: string][]; children: React.ReactNode }) {
   return (
     <div className="space-y-10">
-      <nav aria-label="Sections" className="flex flex-wrap gap-1.5">
-        {CONTENTS.map(([id, label]) => (
+      <nav aria-label="On this page" className="flex flex-wrap gap-1.5">
+        {contents.map(([id, label]) => (
           <Button key={id} variant="outline" size="xs" className="rounded-full" asChild>
             <a href={`#${id}`}>{label}</a>
           </Button>
         ))}
       </nav>
-      <ColourSection />
-      <TypeSection />
-      <ButtonsSection />
-      <FieldsSection />
-      <StatusSection />
-      <DataSection />
-      <FeedbackSection />
-      <DialogsSection />
+      {children}
     </div>
   );
 }

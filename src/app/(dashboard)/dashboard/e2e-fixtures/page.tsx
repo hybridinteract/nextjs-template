@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { Boxes } from "lucide-react";
 import { PageLayout } from "@/components/layout";
 import { FixtureView } from "./fixture-view";
 
@@ -35,7 +34,6 @@ export default function FixturesPage() {
     <PageLayout
       title="Widgets"
       description="A fixture for the end-to-end suite."
-      icon={<Boxes className="size-4" />}
     >
       <FixtureView />
     </PageLayout>

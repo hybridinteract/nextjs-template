@@ -1,7 +1,7 @@
 # List Pages — always DataView
 
 > Read this before you build any page that shows rows.
-> Last verified against the code: 30 Sep 2026.
+> Last verified against the code: 11 Dec 2026.
 
 Guardrail: [`../../CLAUDE.md`](../../CLAUDE.md) §7.
 
@@ -117,6 +117,18 @@ ticked. `minChars` holds the request for a feed that refuses an unnarrowed one. 
 ships no feed, so its browser tests cannot reach this filter. It was checked on 30 Sep 2026
 against a stand-in feed in a scratch copy: search, apply, and the pill's name after a reload.
 
+**Columns.** Every DataView has a Columns button beside Sort. A tick shows or hides each
+column, and a pin freezes it at the left edge, so a record's name stays in view while the
+table scrolls sideways. On the column, `freeze: true` freezes it from the start and
+`hideable: false` keeps it on screen. Usually the name column gets both. The actions
+column, the one with no header, is never hidden or frozen. The choice is saved in this
+browser, per table (the page's path, plus the namespace), not in the URL: it is how one
+person likes to read the list, not a view to share. "Reset" puts back the page's setup.
+Frozen columns are drawn first on the laptop table, with the tick box beside them. Their
+offsets are measured from the header cells, so a long name widens its column instead of
+sliding under the next one. The cards keep the page's order. `e2e/columns.spec.ts` guards
+all of it.
+
 **Mobile.** Below `md` the table renders as cards, so a wide list does not scroll sideways
 on a phone. Mark the title column `mobilePrimary`, hide row-action columns with
 `mobileHidden`, and relabel a cramped header with `mobileLabel`.
@@ -126,7 +138,8 @@ on a phone. Mark the title column `mobilePrimary`, hide row-action columns with
 | Not done | Why |
 |---|---|
 | **No client-side sorting** | It sorts the current page only, so "sort by newest" silently means "the newest of these twenty". The backend sorts the whole set. |
-| **No column show/hide or density toggle (yet)** | Both are real wins and both need per-user persistence to be worth anything. Add them to `DataView` when you add the preference store, not as a one-off on one page. |
+| **No density toggle (yet)** | Add it to `DataView` beside Columns, saved the same way (`use-column-prefs.ts`), not as a one-off on one page. |
+| **Column choices are per browser, not per account** | A backend store would follow someone between machines, but needs an endpoint every project would have to build. This browser's storage needs none. Move it to the account if people ask. |
 | **No `useState` for page/search** | That is the anti-pattern the whole system replaces. It breaks Back, breaks sharing, and re-renders the table on every keystroke. |
 | **No filters applied on arrival** | Influen has `defaultFilters`, for a queue whose useful view is a subset. One screen uses it. Copy it from Influen when a project has a queue. |
 | **No "find a filter" box** | Influen shows one past eight filters, for a directory with twenty. A template list has two or three. |
