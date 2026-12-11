@@ -1,72 +1,55 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { logger } from "@/lib/utilities/logger";
+import {
+  ACCESS_COOKIE,
+  REFRESH_COOKIE,
+  clearSessionCookies,
+  renewSession,
+  setSessionCookies,
+} from "@/lib/auth/session-cookies";
+
+function fetchMe(accessToken: string): Promise<Response> {
+  return fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/me`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    cache: "no-store",
+  });
+}
+
+async function relay(backendRes: Response): Promise<NextResponse> {
+  return NextResponse.json(await backendRes.json(), { status: backendRes.status });
+}
 
 export async function GET() {
   const cookieStore = await cookies();
-  const accessToken = cookieStore.get("access_token")?.value;
+  const accessToken = cookieStore.get(ACCESS_COOKIE)?.value;
+  const refreshToken = cookieStore.get(REFRESH_COOKIE)?.value;
 
-  if (!accessToken) {
-    return NextResponse.json({ detail: "Not authenticated" }, { status: 401 });
-  }
-
-  let backendRes: Response;
   try {
-    backendRes = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/me`,
-      {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        cache: "no-store",
-      },
-    );
-  } catch {
-    return NextResponse.json({ detail: "Not authenticated" }, { status: 401 });
-  }
-
-  if (!backendRes.ok) {
-    // If 401, try silent refresh
-    if (backendRes.status === 401) {
-      const refreshToken = cookieStore.get("refresh_token")?.value;
-      if (refreshToken) {
-        try {
-          const refreshRes = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/refresh`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ refresh_token: refreshToken }),
-            },
-          );
-
-          if (refreshRes.ok) {
-            const tokens = (await refreshRes.json()) as {
-              access_token: string;
-              refresh_token: string;
-            };
-            const secure = process.env.NODE_ENV === "production";
-
-            cookieStore.set("access_token", tokens.access_token, {
-              httpOnly: true,
-              secure,
-              sameSite: "lax",
-              maxAge: 60 * 60 * 2,
-              path: "/",
-            });
-
-            // Retry with new token
-            const retried = await fetch(
-              `${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/me`,
-              { headers: { Authorization: `Bearer ${tokens.access_token}` } },
-            );
-            if (retried.ok) return NextResponse.json(await retried.json());
-          }
-        } catch {
-          // refresh network failure — fall through to 401
-        }
-      }
+    if (accessToken) {
+      const backendRes = await fetchMe(accessToken);
+      if (backendRes.status !== 401) return relay(backendRes);
     }
 
-    return NextResponse.json({ detail: "Not authenticated" }, { status: 401 });
-  }
+    // No access token, or one the backend refused: renew once with the refresh token.
+    const tokens = refreshToken ? await renewSession(refreshToken) : null;
+    if (!tokens) {
+      // Clear them. While an access cookie exists the proxy treats this browser
+      // as signed in, and /login bounces straight back to a dashboard with
+      // nobody in it, no name and no sign-out.
+      clearSessionCookies(cookieStore);
+      return NextResponse.json({ detail: "Not authenticated" }, { status: 401 });
+    }
 
-  return NextResponse.json(await backendRes.json());
+    // Both tokens. Keeping only the access token signed the person out at the
+    // next renewal, because the backend had already retired the old refresh token.
+    setSessionCookies(cookieStore, tokens);
+    return relay(await fetchMe(tokens.access_token));
+  } catch (error) {
+    // The backend is down or answered with something that isn't JSON. Not a
+    // reason to sign anyone out, so the cookies stay, and the dashboard says
+    // it can't reach the server (ServerUnreachable).
+    logger.error("GET /api/auth/me could not reach the backend", error);
+    return NextResponse.json({ detail: "The server could not be reached" }, { status: 503 });
+  }
 }

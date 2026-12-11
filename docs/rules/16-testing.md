@@ -56,7 +56,7 @@ document somebody acted on.
 |---|---|
 | `vitest.config.mts` | jsdom, `@/` alias read from tsconfig by Vite itself, `e2e/` excluded. `.mts` because the package is CommonJS. |
 | `vitest.setup.ts` | jest-dom matchers, RTL cleanup, and stubs for `matchMedia` / `scrollIntoView` — jsdom implements neither, and both are read during render. |
-| `playwright.config.ts` | Two projects (desktop, mobile). `webServer` starts the app **and** the mock API. |
+| `playwright.config.ts` | Two projects (desktop, mobile). `webServer` starts the app **and** the mock API, on 8797. Not 8787, which is `dev:mock`'s: a dev mock left running from before a mock change got reused, and the suite failed on its old replies. |
 | `scripts/mock-api.mjs` | The handful of auth endpoints the suite touches. `npm run dev:mock` uses it too, which is why it lives outside `e2e/`. Not a mock framework — keep it small. |
 | `e2e/fixtures/helpers.ts` | `signIn`, `goToList`, `visibleText`, `portalCount`. |
 | `src/app/(dashboard)/dashboard/e2e-fixtures/` | The list + modal surface the suite drives. |
@@ -78,7 +78,7 @@ remove e2e` deletes it with the suite.
 
 | Spec | Proves |
 |---|---|
-| `auth.spec.ts` | The redirect carries `?redirect=`, login reaches the dashboard, and **an authenticated call actually reaches the backend through the proxy** — the bug that shipped broken. Signing in fetches `/me` once, which fails if `(auth)` and `(dashboard)` stop sharing one query client. |
+| `auth.spec.ts` | The redirect carries `?redirect=`, login reaches the dashboard, and **an authenticated call actually reaches the backend through the proxy** — the bug that shipped broken. Signing in fetches `/me` once, which fails if `(auth)` and `(dashboard)` stop sharing one query client. A reload with only the refresh cookie stays signed in, `/me` keeps the new refresh token, sign-in returns to the page you came from, and a server that can't be reached says so. |
 | `design.spec.ts` | Every section of `/dashboard/design` renders, its dialogs open, it never scrolls sideways, and a toast shows on the dashboard. |
 | `site.spec.ts` | `/` is public and links to sign-in, and the public site mounts no toaster. `ncube remove site` deletes it. |
 | `list.spec.ts` | Search/sort write to the URL, a filtered list survives a reload, and the four display states are distinguishable. The filter panel drafts and applies in one write, a multi-select reaches the list as a list, a pill removes one filter, a crossed range says so, and with few filters the dropdown applies at once. |

@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { logger } from "@/lib/utilities";
+import { ACCESS_COOKIE, REFRESH_COOKIE, clearSessionCookies } from "@/lib/auth/session-cookies";
 
 export async function POST() {
   const cookieStore = await cookies();
-  const accessToken = cookieStore.get("access_token")?.value;
-  const refreshToken = cookieStore.get("refresh_token")?.value;
+  const accessToken = cookieStore.get(ACCESS_COOKIE)?.value;
+  const refreshToken = cookieStore.get(REFRESH_COOKIE)?.value;
 
   // Revoke the session on the backend. The refresh token is what keeps it alive
   // for 7 days, so it goes in the body, and the backend wants a body either way.
@@ -31,8 +32,7 @@ export async function POST() {
 
   // Signed out of this browser whatever the backend said. Keeping someone
   // signed in because a revoke failed would be the worse outcome.
-  cookieStore.delete("access_token");
-  cookieStore.delete("refresh_token");
+  clearSessionCookies(cookieStore);
 
   return NextResponse.json({ success: true });
 }

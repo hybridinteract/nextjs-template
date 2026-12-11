@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useBlockingMutation } from "@/lib/loading";
 import { notify } from "@/lib/toast";
+import { safeRedirect } from "./redirect";
 import { useSessionStore } from "./session-store";
 import * as authApi from "./api";
 import type { LoginFormValues } from "./types";
@@ -50,7 +51,11 @@ export function useLogin() {
         queryFn: authApi.fetchMe,
         staleTime: 5 * 60_000,
       });
-      router.push("/dashboard");
+      // Back to the page that sent you here (the proxy's or the session dialog's
+      // ?redirect=). Read at click time, not with useSearchParams: the sign-in
+      // page is static, and the hook would need a Suspense boundary.
+      const redirect = new URLSearchParams(window.location.search).get("redirect");
+      router.push(safeRedirect(redirect));
     },
     onError: (err) => notify.fromError(err, "Login failed"),
   });

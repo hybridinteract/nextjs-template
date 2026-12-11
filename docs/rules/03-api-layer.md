@@ -61,7 +61,31 @@ change the handler and the mock together.
 the blob helpers. Concurrent refreshes are deduplicated, so a screen firing six queries
 sends one refresh, not six. It has to: the second refresh would carry a token the first had
 already retired. If the refresh itself fails, it raises the session-expiry flag rather than
-navigating — see [`15-errors-and-boundaries.md`](15-errors-and-boundaries.md).
+navigating — see [`15-errors-and-boundaries.md`](15-errors-and-boundaries.md). Only a 401
+from the refresh means the session ended. Any other failure means the server could not be
+reached, and the client throws a 503 `AppError` and leaves the session alone.
+
+**The cookies, and how a session renews.** `src/lib/auth/session-cookies.ts` is the one place
+that writes them. `access_token` lasts as long as the backend's `expires_in` says, and the
+login and refresh handlers refuse a reply without it. `refresh_token` lasts 7 days. So the
+browser drops the access cookie when the backend would reject it anyway, and three places
+renew from the refresh cookie:
+
+| Where | When | On a 401 from refresh | On any other failure |
+|---|---|---|---|
+| `proxy.ts` | A page load with no access cookie | Clear both cookies, go to sign-in | Go to sign-in, keep the cookies |
+| `/api/auth/me` | No access cookie, or `/me` says 401 | Clear both cookies, answer 401 | Answer 503, keep the cookies |
+| `apiClient` | An API call says 401 | Raise the session-expiry flag | Throw a 503 `AppError` |
+
+Before this, the access cookie lasted a fixed 2 hours, whatever the backend said, and the
+proxy sent anyone without it to sign-in. So a reload after 2 hours idle meant signing in
+again, with a working refresh token in hand. And `/me` saved only the new access token after
+renewing, so the next renewal sent a retired refresh token and failed. Each renewal now sets
+both new cookies.
+
+**After sign-in**, `useLogin` goes to `?redirect=` through `safeRedirect`
+(`src/lib/auth/redirect.ts`). It only allows a path on this site, so a link to
+`/login?redirect=https://evil.example` cannot send someone elsewhere once they sign in.
 
 **`ifMatch(version)` / `isConflict(err)`** support optimistic concurrency where the backend
 enforces it: echo back the `updatedAt` the read returned, and a 409 means someone else saved

@@ -85,6 +85,8 @@ folders stay flat, so URLs and permission strings do not change.
 - It is **stateless and same-origin**: the Next proxy injects auth from httpOnly cookies and
   handles 401→refresh→retry. Do not add tokens, `Authorization` headers, or a second http
   client (no axios).
+- Session cookies are written only in `src/lib/auth/session-cookies.ts`. Every renewal sets
+  **both** new tokens: the backend retires a refresh token once it is used.
 - Errors surface as `AppError` (`@/types`) with `.statusCode`/`.message`. FastAPI 422s are
   pre-flattened to readable strings.
 - Array params are **repeated** (`?ids=a&ids=b`), never comma-joined.
@@ -342,6 +344,8 @@ already holds `activeTab`. Don't hand-roll `?tab=`.
 - **Never navigate because a request failed.** A failed refresh raises the session flag and
   `<SessionExpiredDialog>` asks — a redirect from the api-client silently throws away
   whatever the user had half-typed.
+- Only a 401 from refresh, or a 401/403 from `/me`, means the session ended. A server that can't be reached is a 503 `AppError`
+  and `<ServerUnreachable>`, never the session dialog.
 
 ## 16. Testing
 

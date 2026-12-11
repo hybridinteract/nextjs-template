@@ -16,6 +16,9 @@ them all the same one:
 - **A component threw.** That page is gone; the rest of the app is fine. Keep the shell.
 - **The session ended.** Nothing will work again until they sign in. Say so, and let them
   copy what they had first.
+- **The server can't be reached.** The session may be fine. Say the server is down and
+  offer to try again. Never call it a session that ended: signing in again won't help, and
+  the next attempt would fail the same way.
 
 An app with no error boundary answers all three with a white screen.
 
@@ -52,6 +55,17 @@ re-renders. Don't call `reset()` there: it only re-renders on the client, so a p
 server render failed fails again the same way. `error` is typed `unknown`, because a Client
 Component can throw anything, `null` included. Read the digest with `errorDigest(error)`
 (`@/lib/utilities`), never `error.digest`.
+
+### Server unreachable
+
+`(dashboard)/layout.tsx` loads the signed-in user with `useMe()`. If that fails with a 401 or
+403, the session ended and the layout raises the session flag below. If it fails any other
+way, the layout shows `<ServerUnreachable>` (`src/components/layout/`) in place of the page,
+with a "Try again" button that fetches the user again. Before this, both cases looked the
+same: a dashboard with an empty menu and no explanation.
+
+A refresh that fails with anything but a 401 is the same case, not an expired session. The
+api-client throws a 503 `AppError`, and the request's own error state shows it.
 
 ### Session expiry
 

@@ -79,6 +79,11 @@ conflict. Take fixes one by one instead. What changes for code built on 0.4.0:
   It sat over the page in development, on top of the tab bar and the wash.
 - Rules 07, 08 and 10 and `CLAUDE.md` describe the new parts. Rule 10 no longer says there
   are no motion tokens or named sizes.
+- **Sign-in needs `expires_in` in the backend's token reply**, and fails loudly without it.
+  The access cookie now lives as long as the token does. Phoenix, Influen and Herbally IP
+  all send it. The mock sends 7200.
+- The browser tests start their mock on port 8797, not 8787. A `npm run dev:mock` left
+  running from before a mock change was being reused, so the suite tested old replies.
 
 ### Fixed
 
@@ -86,6 +91,14 @@ conflict. Take fixes one by one instead. What changes for code built on 0.4.0:
   Herbally IP has this bug.
 - `ncube remove dark-mode` takes out the new light and dark button too, and
   `ncube remove permissions` leaves the side menu working, with every page shown.
+- A reload after 2 hours idle no longer signs you out. The proxy renews the session from
+  the refresh cookie first. Taken from Herbally IP.
+- `/api/auth/me` keeps the new refresh token after renewing. It used to save only the access
+  token, so the next renewal sent a retired refresh token and signed you out.
+- Signing in goes back to the page you came from, query string included. It always went to
+  the dashboard. `safeRedirect` refuses a link to another site.
+- A server that can't be reached shows "Can't reach the server" with a Try again button. It
+  used to leave an empty dashboard, or say your session had ended.
 
 ---
 
