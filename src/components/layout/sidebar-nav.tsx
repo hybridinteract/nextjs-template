@@ -188,22 +188,22 @@ function NavLinkBody({ item, active }: { item: PermissionedNavItem; active: bool
         Icon && <Icon className="relative size-4.5 shrink-0" />
       )}
       <span className={cn("relative min-w-0 flex-1 overflow-hidden whitespace-nowrap", FOLD_FADE)}>{item.name}</span>
-      {item.badge !== undefined && <NavCount value={item.badge} tone={item.badgeTone} onGreen={active} />}
+      {item.badge !== undefined && <NavCount value={item.badge} tone={item.badgeTone} onPrimary={active} />}
     </>
   );
 }
 
 // On the primary pill, grey and green counts would vanish, so they turn white.
-function NavCount({ value, tone, onGreen }: { value: string | number; tone?: NavBadgeTone; onGreen: boolean }) {
+function NavCount({ value, tone, onPrimary }: { value: string | number; tone?: NavBadgeTone; onPrimary: boolean }) {
   if (!tone) {
     return (
-      <span className={cn("relative shrink-0 text-label whitespace-nowrap tabular-nums", onGreen ? "text-sidebar-primary-foreground/85" : "text-muted-foreground", FOLD_FADE)}>
+      <span className={cn("relative shrink-0 text-label whitespace-nowrap tabular-nums", onPrimary ? "text-sidebar-primary-foreground/85" : "text-muted-foreground", FOLD_FADE)}>
         {value}
       </span>
     );
   }
 
-  const doneFill = onGreen ? "bg-sidebar-primary-foreground/20 text-sidebar-primary-foreground" : "bg-success/15 text-success";
+  const doneFill = onPrimary ? "bg-sidebar-primary-foreground/20 text-sidebar-primary-foreground" : "bg-success/15 text-success";
   const fill = tone === "waiting" ? "bg-waiting text-waiting-foreground" : doneFill;
   const content = tone === "done" ? <Check className="size-3" aria-label="Done" /> : value;
   // Keyed on the value, so a count that changes mounts again and pops once.

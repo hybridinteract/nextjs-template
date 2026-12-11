@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
 
 // A toast is glass with its meaning in a soft circle beside the text, the way
 // a status pill keeps its colour in the dot. Good news (saved, approved, info)
-// is a mild green glass, so it stands out against the ivory page. Errors and
+// is a mild glass of the primary, so it stands out against the page. Errors and
 // warnings stay plain glass: a problem must never look like a success. Don't
 // pass `richColors`: it paints toasts in sonner's own greens and reds, which
 // are not our tokens and don't follow dark mode.
@@ -26,7 +26,7 @@ function ToastIcon({ className, children }: { className: string; children: React
   )
 }
 
-// The primary green mixed into the menu glass, with a green rim, on every toast
+// The primary mixed into the menu glass, with a rim of it, on every toast
 // but an error or a warning. Keyed on sonner's data-type rather than its
 // per-type classNames, because sonner adds `classNames.default` to every toast,
 // errors included. Its own selectors outrank a plain class, hence the `!`.

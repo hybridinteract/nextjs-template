@@ -38,10 +38,14 @@ Role-based gating of nav items and buttons.
 | What | Action |
 |---|---|
 | `src/lib/permissions` | deleted |
+| `src/components/layout/section-frame.permissions.test.ts` | deleted |
 | `docs/rules/06-permissions.md` | deleted, with its row in the rules index. Links to it become plain text |
+| `src/components/layout/section-frame.tsx` | edited |
+| `src/app/(dashboard)/areas.ts` | edited |
 | `src/app/(dashboard)/layout.tsx` | edited |
 | `src/app/(dashboard)/config.ts` | edited |
 | `src/app/(dashboard)/config.ts` | lines stripped |
+| `src/app/(dashboard)/areas.ts` | lines stripped |
 
 ---
 
@@ -126,8 +130,11 @@ URL-synced search, filters, sort, pagination, row selection and bulk actions.
 | What | Action |
 |---|---|
 | `src/components/data-view` | deleted |
+| `src/components/design/tables.tsx` | deleted |
+| `src/app/(dashboard)/dashboard/design/tables` | deleted |
 | `docs/rules/07-list-pages.md` | deleted, with its row in the rules index. Links to it become plain text |
 | `eslint.config.mjs` | edited |
+| `src/app/(dashboard)/areas.ts` | edited |
 
 ---
 
@@ -153,7 +160,7 @@ The browser suite, its mock backend, and the fixture route the shared-system tes
 
 ## `dark-mode` — Dark mode
 
-next-themes, the theme-aware toast surface and the palette's theme switch.
+next-themes, the theme-aware toast surface, and the theme switches in the palette and on the user card.
 
 **Remove when:** The product is light-only by design.
 
@@ -165,6 +172,7 @@ next-themes, the theme-aware toast surface and the palette's theme switch.
 | `src/app/layout.tsx` | edited |
 | `src/components/ui/sonner.tsx` | edited |
 | `src/components/layout/command-palette.tsx` | edited |
+| `src/components/layout/user-menu.tsx` | edited |
 | `next-themes` | dependency dropped |
 
 ---

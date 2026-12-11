@@ -21,7 +21,7 @@ interface StatsCardProps {
     value: number;
     label?: string;
   };
-  /** 0 to 100. Draws a thin bar under the number, like occupancy. */
+  /** 0 to 100. Draws a thin bar under the number, like a target reached. */
   meter?: number;
   isLoading?: boolean;
   className?: string;

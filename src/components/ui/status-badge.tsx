@@ -36,7 +36,7 @@ const toneClasses: Record<StatusTone, string> = {
 /**
  * The solid colour for each tone, for the few places that fill a shape rather
  * than tint text: the dot beside a KPI label and the bar of a `<Meter>`.
- * `warning` fills with `waiting`, the bright turmeric. `warning` itself is the
+ * `warning` fills with `waiting`, the bright amber. `warning` itself is the
  * darker shade that is safe for text.
  */
 export const TONE_FILL: Record<StatusTone, string> = {

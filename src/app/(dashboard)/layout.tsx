@@ -7,7 +7,10 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { areaJumpItems } from "@/components/layout/section-frame";
 import { AppProviders } from "@/components/providers/app-providers";
 import { MENU_AREAS } from "./areas";
-import { PHONE_TAB_HREFS, dashboardNavItems } from "./config";
+import { PHONE_TAB_HREFS, dashboardNavItems, developerNavItems } from "./config";
+
+// The modules, then the developer group, so its heading ends the menu.
+const MENU_ITEMS = [...dashboardNavItems, ...developerNavItems];
 
 export default function DashboardLayout({
   children,
@@ -27,7 +30,7 @@ function DashboardFrame({ children }: { children: React.ReactNode }) {
   const { data: user } = useMe();
   const setUser = useAuthStore((s) => s.setUser);
   const { setRole, setIsSuperuser, setEffectivePermissions } = useRoleStore();
-  const navItems = useFilteredNavItems(dashboardNavItems);
+  const navItems = useFilteredNavItems(MENU_ITEMS);
   // Every page inside an area that this account may open, for ⌘K.
   const areaPages = user ? MENU_AREAS.flatMap((area) => areaJumpItems(area, user)) : [];
 

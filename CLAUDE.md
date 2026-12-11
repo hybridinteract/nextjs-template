@@ -172,7 +172,7 @@ const { data, isLoading, isPending, error, refetch } = useOrders(dv.apiParams);
 → [`docs/rules/08-components-and-routing.md`](docs/rules/08-components-and-routing.md)
 
 - `page.tsx` is a **Server Component**: `export const metadata`, render `<PageLayout>` with
-  title/description/icon, mount the client view. No data fetching, no hooks.
+  a title and description (no icon), mount the client view. No data fetching, no hooks.
 - `<XView>` carries `"use client"` and owns interaction state. Add `"use client"` **only**
   where hooks or interactivity are needed.
 - Detail/create/edit use the shared **`<Modal>`** (`@/components/ui/modal`): side panel on
@@ -264,7 +264,8 @@ already holds `activeTab`. Don't hand-roll `?tab=`.
 - **Every shared part is on `/dashboard/design`** (`src/components/design/`). Copy from
   there. A new part goes on it in the same change. The `build-ui` skill in `.claude/skills/`
   says the same, for Claude.
-- **Rebrand by editing the token values in `:root` and `.dark`.** Nothing else.
+- **Rebrand by changing the values, never the token names**: the `BRAND` lines in
+  `:root` and `.dark`, the three fonts, the logo. The full list is `docs/REBRAND.md`.
 
 ## 11. TypeScript
 
@@ -378,12 +379,32 @@ navigation, jsdom cannot see it and it belongs in Playwright.**
 - Offline **writes** need a queue and conflict handling. That is an architecture, not a
   plugin.
 
+## 18. Design system
+
+→ [`docs/rules/18-design-system.md`](docs/rules/18-design-system.md)
+
+- Sizes by job: `text-title`, `text-section`, `text-kpi`, `text-small`, `text-label`,
+  `text-micro` and the rest. Shadows by job: `shadow-card`, `shadow-pop`. Four durations
+  (100/160/220/320) and two easings (`ease-standard`, `ease-spring`). Motion code takes them
+  from `@/lib/motion`.
+- `font-display` (Bricolage Grotesque) for headings and big numbers only. Never in a table, a
+  form, a label or a button. Sentence case everywhere, no capital-letter labels.
+- One strong colour per screen. `brand-accent` is text only. `bg-brand` is the sign-in panel
+  and at most one lead tile. `destructive` is for real problems, "Cancelled" is `neutral`.
+- Use the part, never a restyled `div`: `StatsCard`, `SectionCard`, `EmptyState`,
+  `PersonCell`, `IdText`, `Meter`, `Sparkline`, `HelpTip`. A "New …" flow is
+  `<Modal placement="center" kicker description>`.
+- A new text size, shadow or animation goes in `globals.css` **and** `cn()`'s list in
+  `src/lib/utils.ts`, or `cn()` drops the class beside it.
+- Shared parts carry no project's words: no client, place or trade in `components/ui`,
+  `layout` or `shared`. `src/components/brand-free.test.ts` checks.
+
 ---
 
 ## Anti-patterns — an index
 
 Each section above states its own don'ts. By topic: data flow §1–§4 · writes and toasts §5 ·
-permissions §6, §13 · lists §7 · components and modals §8–§9 · colour §10 · types §11 · dates
+permissions §6, §13 · lists §7 · components and modals §8–§9 · colour and look §10, §18 · types §11 · dates
 and money §12 · downloads §14 · failures §15 · tests §16 · offline §17.
 
 ## New-feature checklist

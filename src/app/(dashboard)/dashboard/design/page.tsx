@@ -7,9 +7,9 @@ export const metadata = { title: "Design system" };
  * through the build-ui skill. The title and the side menu come from
  * `design/layout.tsx`.
  *
- * Not in the sidebar: it is a reference for developers, not a screen for the
- * people using the app. It holds no real data, so it is safe at its address in
- * production too.
+ * In the sidebar only under `npm run dev` (`developerNavItems` in config.ts):
+ * it is a reference for developers, not a screen for the people using the app.
+ * It holds no real data, so it is safe at its address in production too.
  */
 export default function DesignPage() {
   return <DesignHome />;

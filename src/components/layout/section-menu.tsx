@@ -356,7 +356,7 @@ function MenuLink({ section, picked, current, folded, count, onClick }: MenuLink
           : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
       )}
     >
-      {/* A pale green pill slides to the page you picked, as the main menu's lit one does. */}
+      {/* A pale primary pill slides to the page you picked, as the main menu's lit one does. */}
       {picked && (
         <motion.span
           data-slot="section-mark"

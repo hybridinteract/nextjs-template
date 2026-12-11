@@ -58,19 +58,25 @@ test("a frozen column stays at the left edge while the table scrolls sideways", 
   const scrollable = await container.evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(scrollable, "the table is wider than its box").toBeGreaterThan(50);
 
-  const nameBefore = (await header(page, "Name").boundingBox())!;
-  const statusBefore = (await header(page, "Status").boundingBox())!;
+  // Positions are measured from the table's own left edge. The page itself can
+  // still shift a scrollbar's width as it settles, and that isn't the table.
+  const fromTableEdge = async (name: string) => {
+    const box = (await container.boundingBox())!;
+    return (await header(page, name).boundingBox())!.x - box.x;
+  };
+  const nameBefore = await fromTableEdge("Name");
+  const statusBefore = await fromTableEdge("Status");
   await container.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
 
   // Name has not moved. Status, not frozen, scrolled left under it.
-  await expect.poll(async () => (await header(page, "Name").boundingBox())!.x).toBeCloseTo(nameBefore.x, 0);
-  const statusAfter = (await header(page, "Status").boundingBox())!;
-  expect(statusAfter.x).toBeLessThan(statusBefore.x);
+  await expect.poll(() => fromTableEdge("Status")).toBeLessThan(statusBefore);
+  expect(await fromTableEdge("Name")).toBeCloseTo(nameBefore, 0);
 
   // And nothing scrolled over Name: the cell itself is on top at its centre.
+  const name = (await header(page, "Name").boundingBox())!;
   const onTop = await page.evaluate(
     ([x, y]: number[]) => document.elementFromPoint(x, y)?.closest("th")?.textContent ?? "",
-    [nameBefore.x + nameBefore.width / 2, nameBefore.y + nameBefore.height / 2],
+    [name.x + name.width / 2, name.y + name.height / 2],
   );
   expect(onTop).toContain("Name");
 });

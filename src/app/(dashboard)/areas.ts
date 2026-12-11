@@ -1,4 +1,4 @@
-import { Blocks, LayoutPanelTop, Palette, SwatchBook } from "lucide-react";
+import { Blocks, LayoutPanelTop, Palette, SwatchBook, Table2 } from "lucide-react";
 import type { MenuArea } from "@/components/layout/section-frame";
 import { ROUTES } from "./config";
 
@@ -13,8 +13,9 @@ import { ROUTES } from "./config";
 // item. Leave it out and everyone signed in sees it. Keep it on one line.
 
 /**
- * The design system, built as an area so the template has one to copy. It is
- * not in the main menu: it's a reference for developers. ⌘K finds its pages.
+ * The design system, built as an area so the template has one to copy. It's a
+ * reference for developers, so it is in the main menu only under `npm run dev`
+ * (`developerNavItems` in config.ts). ⌘K finds its pages either way.
  */
 export const DESIGN_AREA: MenuArea = {
   slot: "design",
@@ -37,7 +38,7 @@ export const DESIGN_AREA: MenuArea = {
           label: "Foundations",
           icon: SwatchBook,
           title: "Foundations",
-          description: "Colour and type. Use the names, never a raw colour or size.",
+          description: "Colour, type, shape and motion. Use the names, never a raw colour or size.",
         },
       ],
     },
@@ -57,7 +58,14 @@ export const DESIGN_AREA: MenuArea = {
           label: "Content",
           icon: LayoutPanelTop,
           title: "Content",
-          description: "Lists of records, and the dialogs that open from them.",
+          description: "Cards, lists of records, empty states, and the dialogs that open from them.",
+        },
+        {
+          href: `${ROUTES.design}/tables`,
+          label: "Tables",
+          icon: Table2,
+          title: "Tables",
+          description: "A working list: search, filters, sort, paging, picking rows, and hiding and pinning columns.",
         },
       ],
     },

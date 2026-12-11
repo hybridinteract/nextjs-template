@@ -11,6 +11,80 @@ Follow [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`
 
 ---
 
+## [1.0.0] — 2026-12-11
+
+The template gets a full design system, and the three shared parts every project was building
+again: a table with frozen and hidden columns, a modal that keeps the keyboard inside it, and
+a side menu for parts of the app with many pages. The system came from Herbally IP, the
+cleanest of the projects built on the template. The colours and fonts are new and belong to
+no client: a cool porcelain page, an indigo primary, a teal second colour, Bricolage
+Grotesque headings and Geist text. A new project changes them with `docs/REBRAND.md`.
+
+**Breaking, for a project merging this.** Existing projects (Influen, Credon, Herbally IP)
+should not merge the new look: each has its own, and `globals.css` and every UI part would
+conflict. Take fixes one by one instead. What changes for code built on 0.4.0:
+
+- `globals.css` is replaced. Old Tailwind sizes still work, but the parts use the new named
+  sizes, shadows and colours.
+- `PageLayout` and `PageHeader` have no `icon` prop. Remove it from each page.
+- `<Modal>` wraps its body and footer in one `<form>` (`asForm`, on by default), so Enter
+  presses the footer button marked `type="submit"`. A modal whose body holds its own
+  `<form>` must pass `asForm={false}`: forms can't nest.
+- `DashboardShell` takes `navItems`, `areaPages`, `tabHrefs` and `picker`.
+- Every DataView column with a header can be hidden from the new Columns button. Pass
+  `hideable: false` on a column that must stay.
+- Sign out asks "Sign out?" first.
+
+### Added
+
+- **The design system** (rule 18, `docs/rules/18-design-system.md`). Sizes named by job
+  (`text-title`, `text-kpi`, `text-small`, `text-label` and the rest), shadows by job, four
+  durations and two easings in CSS and `src/lib/motion.ts`, glass for what floats, a blurred
+  veil behind dialogs, a page transition, and a slow marbled wash in the sidebar. Every text
+  colour passes 4.5:1 in both themes.
+- **Shared parts:** `SectionCard`, `EmptyState`, `PersonCell`, `IdText`, `Meter`,
+  `Sparkline`, `HelpTip`, `SearchableSelect`, a restyled `StatsCard`, `Accordion`, and
+  `FormSection` and `DetailSection` in the form fields.
+- **The shell:** a glass sidebar that folds, a phone top bar and tab bar, the user card with
+  a light and dark button, `BrandSeal` and `BrandMark` with names from `src/lib/brand.ts`,
+  and a two-panel sign-in page.
+- **Table columns.** DataView's Columns button hides, shows and pins columns. A pinned
+  column stays at the left edge while the table scrolls sideways, with the tick box beside
+  it. The choice is saved per table in the browser. `freeze` and `hideable` on a column set
+  the page's default. `e2e/columns.spec.ts`.
+- **The modal:** Tab stays inside the top panel, focus moves in when it opens, Enter
+  submits, a panel opened from a panel works, and `kicker` and `description` lines.
+  `e2e/modal.spec.ts` has three new tests.
+- **Areas with a side menu** (`SectionFrame`, rule 08). A part of the app with many pages
+  lists them in a side menu that folds and remembers it, turns into a "pick a page" sheet on
+  a phone, hides pages you can't open, and puts them in ⌘K. The design page is built as one,
+  so there is always one to copy. `node ncube.js startdomain Invoice --area accounting`
+  builds a module inside an area.
+- `docs/REBRAND.md`: every place the brand lives.
+- `src/components/brand-free.test.ts` fails if a project's trade or brand words reach the
+  shared code.
+- The design page shows every shared part, on four pages: Foundations, Controls, Content,
+  and Tables, a working list where you can try search, filters, paging, picking rows, and
+  hiding and pinning columns. Under `npm run dev` it is in the sidebar, in a "Developer"
+  group, as in Herbally IP. A build leaves it out of the menu.
+
+### Changed
+
+- The app's name is read from `src/lib/brand.ts` everywhere, the manifest included.
+- The placeholder app icons, the browser bar colours and the crash page use the new palette.
+- `onGreen` in the menu code is `onPrimary`.
+- Rules 07, 08 and 10 and `CLAUDE.md` describe the new parts. Rule 10 no longer says there
+  are no motion tokens or named sizes.
+
+### Fixed
+
+- Escape in a panel opened from another panel closed both. Only the top one closes now.
+  Herbally IP has this bug.
+- `ncube remove dark-mode` takes out the new light and dark button too, and
+  `ncube remove permissions` leaves the side menu working, with every page shown.
+
+---
+
 ## [0.4.0] — 2026-12-11
 
 Every package brought to December 2026, as Credon did in its PR #2 (issue #3 here). Five

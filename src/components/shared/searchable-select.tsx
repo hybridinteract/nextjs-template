@@ -87,7 +87,7 @@ export function SearchableSelect({
     (lastPicked && lastPicked.value === value ? lastPicked : undefined);
 
   // Local filter when there's no server-side search callback. The label only: the value
-  // is usually an id nobody sees, and "be" matched treatments with "be" in their id.
+  // is usually an id nobody sees, and "be" matched every option with "be" in its id.
   const filtered = React.useMemo(() => {
     if (onSearch) return options; // server handles filtering
     const q = query.trim().toLowerCase();

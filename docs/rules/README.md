@@ -43,6 +43,7 @@ same contract restated in four places becomes four contracts that disagree.
 | [`15-errors-and-boundaries.md`](15-errors-and-boundaries.md) | handle a failure |
 | [`16-testing.md`](16-testing.md) | add a test, or decide something does not need one |
 | [`17-pwa-and-offline.md`](17-pwa-and-offline.md) | add a service worker, or wonder why there isn't one |
+| [`18-design-system.md`](18-design-system.md) | build a screen, add a part, or pick a size, a colour or an animation |
 
 ## Adding a rule
 

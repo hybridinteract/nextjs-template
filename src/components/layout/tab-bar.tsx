@@ -84,7 +84,7 @@ function Tab({ item, active }: { item: PermissionedNavItem; active: boolean }) {
       {active && <TabPill />}
       {Icon && <Icon className="relative size-5" />}
       <span className="relative">{item.short}</span>
-      {item.badgeTone && <TabCount value={item.badge} tone={item.badgeTone} onGreen={active} />}
+      {item.badgeTone && <TabCount value={item.badge} tone={item.badgeTone} onPrimary={active} />}
     </Link>
   );
 }
@@ -105,9 +105,9 @@ function MenuTab({ active, onClick }: { active: boolean; onClick: () => void }) 
 }
 
 // Only counts that wait on someone reach the tab bar. "13 in" has no room here.
-// On the primary pill a green "done" tick would vanish, so it turns white.
-function TabCount({ value, tone, onGreen }: { value: PermissionedNavItem["badge"]; tone: "waiting" | "done"; onGreen: boolean }) {
-  const doneFill = onGreen ? "bg-primary-foreground/20 text-primary-foreground" : "bg-success/15 text-success";
+// On the primary pill a green "done" tick would be hard to read, so it turns white.
+function TabCount({ value, tone, onPrimary }: { value: PermissionedNavItem["badge"]; tone: "waiting" | "done"; onPrimary: boolean }) {
+  const doneFill = onPrimary ? "bg-primary-foreground/20 text-primary-foreground" : "bg-success/15 text-success";
   return (
     <span
       className={cn(

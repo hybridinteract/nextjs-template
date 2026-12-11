@@ -1474,8 +1474,8 @@ const REMOVABLE = {
         file: "src/app/(dashboard)/layout.tsx",
         find:
           "  const { setRole, setIsSuperuser, setEffectivePermissions } = useRoleStore();\n" +
-          "  const navItems = useFilteredNavItems(dashboardNavItems);",
-        replace: "  const navItems = dashboardNavItems;",
+          "  const navItems = useFilteredNavItems(MENU_ITEMS);",
+        replace: "  const navItems = MENU_ITEMS;",
       },
       {
         file: "src/app/(dashboard)/layout.tsx",
@@ -1667,7 +1667,12 @@ const REMOVABLE = {
       "URL-synced search, filters, sort, pagination, row selection and bulk actions.",
     keeps: "<DataTable> stays — you would render it yourself and own the state.",
     when: "Your app is not list-driven. Think hard: this is most of the template's value.",
-    files: ["src/components/data-view"],
+    files: [
+      "src/components/data-view",
+      // The design page's working list.
+      "src/components/design/tables.tsx",
+      "src/app/(dashboard)/dashboard/design/tables",
+    ],
     deps: [],
     docs: ["docs/rules/07-list-pages.md"],
     // The e2e fixture page is a DataView, so it has to go first.
@@ -1676,6 +1681,24 @@ const REMOVABLE = {
       {
         file: "eslint.config.mjs",
         find: '  "src/components/data-view/**",\n',
+        replace: "",
+      },
+      // The design page's Tables page, out of its side menu.
+      {
+        file: "src/app/(dashboard)/areas.ts",
+        find: "SwatchBook, Table2 }",
+        replace: "SwatchBook }",
+      },
+      {
+        file: "src/app/(dashboard)/areas.ts",
+        find:
+          "        {\n" +
+          "          href: `${ROUTES.design}/tables`,\n" +
+          '          label: "Tables",\n' +
+          "          icon: Table2,\n" +
+          '          title: "Tables",\n' +
+          '          description: "A working list: search, filters, sort, paging, picking rows, and hiding and pinning columns.",\n' +
+          "        },\n",
         replace: "",
       },
     ],

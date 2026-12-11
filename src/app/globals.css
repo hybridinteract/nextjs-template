@@ -20,14 +20,14 @@
 /* The design system. Read docs/rules/18-design-system.md before changing a
    value here, and check /dashboard/design in both themes after.
 
-   It came from Herbally IP (Dec 2026), and its colours are still Herbally IP's:
-   an ivory page and a forest green. A new project changes the colour values in
-   `:root` and `.dark` below, the fonts in app/layout.tsx, and the rest of the
-   list in docs/REBRAND.md. Nothing else. */
+   The system came from Herbally IP (Dec 2026). The colours are the template's
+   own: a cool porcelain page, an indigo primary and a teal second colour. A new
+   project changes the colour values in `:root` and `.dark` below, the fonts in
+   app/layout.tsx, and the rest of the list in docs/REBRAND.md. Nothing else. */
 
 @theme inline {
   --font-sans: var(--font-sans-face), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-display-face), Georgia, serif;
+  --font-display: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, monospace;
 
   --color-background: var(--background);
@@ -109,11 +109,11 @@
   --text-title: 2rem;
   --text-title--line-height: 2.25rem;
   --text-title--letter-spacing: -0.02em;
-  --text-title--font-weight: 560;
+  --text-title--font-weight: 620;
   --text-kpi: 2rem;
   --text-kpi--line-height: 2.25rem;
   --text-kpi--letter-spacing: -0.02em;
-  --text-kpi--font-weight: 540;
+  --text-kpi--font-weight: 600;
   --text-display: 2rem;
   --text-display--line-height: 2.375rem;
   --text-display--letter-spacing: -0.015em;
@@ -123,12 +123,12 @@
      "Welcome back."), 60 to 80px for the line on the sign-in's brand panel. */
   --text-greeting: clamp(2.125rem, 1.2rem + 2.4vw, 3.375rem);
   --text-greeting--line-height: 1.04;
-  --text-greeting--letter-spacing: -0.025em;
-  --text-greeting--font-weight: 520;
+  --text-greeting--letter-spacing: -0.03em;
+  --text-greeting--font-weight: 640;
   --text-hero: clamp(3.75rem, 2.6rem + 3vw, 5rem);
   --text-hero--line-height: 0.95;
-  --text-hero--letter-spacing: -0.035em;
-  --text-hero--font-weight: 500;
+  --text-hero--letter-spacing: -0.04em;
+  --text-hero--font-weight: 620;
   /* IDs sit inside running text, so they size relative to it. */
   --text-id: 0.92em;
 
@@ -569,8 +569,8 @@
 }
 
 /* ── Light ─────────────────────────────────────────────────────────────────── */
-/* An ivory page, white cards held by a soft ring of shadow instead of a border,
-   one brand green, and a gold accent for the few things that are the date or
+/* A porcelain page, white cards held by a soft ring of shadow instead of a border,
+   one brand indigo, and a teal accent for the few things that are the date or
    money. Every text colour here passes 4.5:1 on the page, on a card, and on its
    own tint. The hex each value came from is beside it; convert with a formula,
    never by eye.
@@ -578,23 +578,23 @@
    Rebranding: the lines marked BRAND are the brand. The rest is the system and
    usually stays. See docs/REBRAND.md. */
 :root {
-  --background: oklch(0.959 0.013 86.8); /* #F5F1E8 BRAND (the page tint) */
-  --foreground: oklch(0.23 0.02 173.3); /* #13201C */
+  --background: oklch(0.972 0.006 265); /* #F4F6FA BRAND (the page tint) */
+  --foreground: oklch(0.22 0.03 270); /* #151A29 */
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.23 0.02 173.3);
+  --card-foreground: oklch(0.22 0.03 270);
   /* Menus are thick glass: see-through enough to feel light, solid enough to read. */
-  --popover: oklch(0.994 0.007 88.6 / 88%); /* #FFFDF8 at 88% */
-  --popover-foreground: oklch(0.23 0.02 173.3);
-  --primary: oklch(0.49 0.08 176.5); /* #1F6F5F BRAND */
+  --popover: oklch(0.995 0.003 265 / 88%); /* #FCFDFF at 88% */
+  --popover-foreground: oklch(0.22 0.03 270);
+  --primary: oklch(0.48 0.15 272); /* #4253B1 BRAND */
   --primary-foreground: oklch(1 0 0);
   /* Fields, tabs and hovers are a see-through tint, so one value sits right on
      the page, a white card and glass alike. */
-  --secondary: oklch(0.318 0.045 81.4 / 5%); /* #3E3016 at 5% */
-  --secondary-foreground: oklch(0.23 0.02 173.3);
-  --muted: oklch(0.318 0.045 81.4 / 5%);
-  --muted-foreground: oklch(0.508 0.014 161.7); /* #5F6863 */
-  --accent: oklch(0.318 0.045 81.4 / 5%);
-  --accent-foreground: oklch(0.23 0.02 173.3);
+  --secondary: oklch(0.3 0.05 270 / 5%); /* #242C47 at 5% */
+  --secondary-foreground: oklch(0.22 0.03 270);
+  --muted: oklch(0.3 0.05 270 / 5%);
+  --muted-foreground: oklch(0.51 0.025 270); /* #606675 */
+  --accent: oklch(0.3 0.05 270 / 5%);
+  --accent-foreground: oklch(0.22 0.03 270);
   /* Kept for real problems, never for "cancelled". */
   --destructive: oklch(0.514 0.144 33.9); /* #AA4029 */
   --destructive-foreground: oklch(1 0 0);
@@ -608,24 +608,24 @@
   --waiting: oklch(0.72 0.145 75.8); /* #D8961C */
   --waiting-foreground: oklch(0.241 0.041 79.2); /* #2A1D06 */
   /* The second accent, for text only: the date above the greeting, money, a modal's kicker. */
-  --brand-accent: oklch(0.516 0.102 80); /* #86600F BRAND */
+  --brand-accent: oklch(0.5 0.08 200); /* #147175 BRAND */
   /* The brand surface: deep brand colour, lit by itself from the top left and by the accent from the right. BRAND */
   --brand-surface:
-    radial-gradient(120% 90% at 0% 0%, oklch(0.672 0.102 169.9 / 40%) 0%, transparent 55%),
-    radial-gradient(70% 60% at 100% 40%, oklch(0.748 0.123 80 / 35%) 0%, transparent 60%),
-    linear-gradient(145deg, oklch(0.316 0.05 176.5) 0%, oklch(0.403 0.067 174.7) 55%, oklch(0.473 0.08 173.9) 100%); /* #0E3A31 #155446 #1C6A58 */
-  --on-brand: oklch(0.953 0.026 90.1); /* #F6EFDC, cream BRAND */
-  --on-brand-muted: oklch(0.953 0.026 90.1 / 86%);
-  --brand-ring: oklch(0.804 0.113 82.4); /* #E3B865, the ring on the brand surface BRAND */
+    radial-gradient(120% 90% at 0% 0%, oklch(0.62 0.16 275 / 45%) 0%, transparent 55%),
+    radial-gradient(70% 60% at 100% 40%, oklch(0.75 0.11 195 / 32%) 0%, transparent 60%),
+    linear-gradient(145deg, oklch(0.26 0.09 275) 0%, oklch(0.32 0.12 273) 55%, oklch(0.38 0.14 271) 100%); /* #191D4E #21296E #29378B */
+  --on-brand: oklch(0.97 0.01 265); /* #F2F5FC BRAND */
+  --on-brand-muted: oklch(0.97 0.01 265 / 86%);
+  --brand-ring: oklch(0.82 0.1 195); /* #6CD9D8, the ring on the brand surface BRAND */
   /* Which-one colours, for a dot that tells things apart. Never a status. */
   --identity-1: oklch(0.508 0.071 239.2); /* #3C6B8A */
   --identity-2: oklch(0.551 0.088 83.9); /* #8A6D2F */
   --identity-3: oklch(0.511 0.091 295.7); /* #6B5B95 */
-  --identity-4: oklch(0.49 0.08 176.5); /* #1F6F5F */
-  --border: oklch(0.318 0.045 81.4 / 9%);
-  --input: oklch(0.318 0.045 81.4 / 14%);
-  --ring: oklch(0.49 0.08 176.5); /* BRAND, the same as --primary */
-  --chart-1: oklch(0.49 0.08 176.5);
+  --identity-4: oklch(0.48 0.15 272); /* #4253B1 */
+  --border: oklch(0.3 0.05 270 / 9%);
+  --input: oklch(0.3 0.05 270 / 14%);
+  --ring: oklch(0.48 0.15 272); /* BRAND, the same as --primary */
+  --chart-1: oklch(0.48 0.15 272);
   --chart-2: oklch(0.508 0.071 239.2);
   --chart-3: oklch(0.72 0.145 75.8);
   --chart-4: oklch(0.5 0.106 315.4);
@@ -633,74 +633,74 @@
   /* 12px buttons and fields, 20px cards, 28px modal. */
   --radius: 0.875rem;
   /* A ring instead of a border, a tight shadow, then a long soft one. */
-  --card-shadow: 0 0 0 1px oklch(0.318 0.045 81.4 / 5%), 0 1px 2px oklch(0.318 0.045 81.4 / 5%), 0 14px 30px -18px oklch(0.318 0.045 81.4 / 22%);
-  --lift-shadow: 0 0 0 1px oklch(0.318 0.045 81.4 / 6%), 0 2px 4px oklch(0.318 0.045 81.4 / 5%), 0 24px 40px -20px oklch(0.318 0.045 81.4 / 30%);
-  --pop-shadow: 0 0 0 1px oklch(0.318 0.045 81.4 / 6%), 0 30px 60px -24px oklch(0.245 0.032 82.2 / 40%);
+  --card-shadow: 0 0 0 1px oklch(0.3 0.05 270 / 5%), 0 1px 2px oklch(0.3 0.05 270 / 5%), 0 14px 30px -18px oklch(0.3 0.05 270 / 22%);
+  --lift-shadow: 0 0 0 1px oklch(0.3 0.05 270 / 6%), 0 2px 4px oklch(0.3 0.05 270 / 5%), 0 24px 40px -20px oklch(0.3 0.05 270 / 30%);
+  --pop-shadow: 0 0 0 1px oklch(0.3 0.05 270 / 6%), 0 30px 60px -24px oklch(0.22 0.05 270 / 40%);
   /* The outline button and other quiet controls: a hairline ring, pressed in a touch. */
-  --quiet-shadow: inset 0 0 0 1px oklch(0.318 0.045 81.4 / 14%), inset 0 -1px 0 oklch(0.318 0.045 81.4 / 5%), 0 1px 2px oklch(0.318 0.045 81.4 / 6%);
+  --quiet-shadow: inset 0 0 0 1px oklch(0.3 0.05 270 / 14%), inset 0 -1px 0 oklch(0.3 0.05 270 / 5%), 0 1px 2px oklch(0.3 0.05 270 / 6%);
   /* The primary button: lit from above, a darker rim, a glow of its own colour under it. BRAND */
-  --primary-lit: linear-gradient(180deg, oklch(0.544 0.086 178.4) 0%, oklch(0.49 0.08 176.5) 100%); /* #278070 to #1F6F5F */
-  --button-shadow: inset 0 1px 0 oklch(1 0 0 / 24%), 0 0 0 1px oklch(0.423 0.068 176.7), 0 8px 18px -8px oklch(0.49 0.08 176.5 / 60%);
-  --glass: oklch(0.994 0.007 88.6 / 58%);
+  --primary-lit: linear-gradient(180deg, oklch(0.54 0.15 272) 0%, oklch(0.48 0.15 272) 100%); /* #5265C5 to #4253B1 */
+  --button-shadow: inset 0 1px 0 oklch(1 0 0 / 24%), 0 0 0 1px oklch(0.41 0.14 272), 0 8px 18px -8px oklch(0.48 0.15 272 / 60%);
+  --glass: oklch(0.995 0.003 265 / 58%);
   --glass-sheen: linear-gradient(180deg, oklch(1 0 0 / 40%), oklch(1 0 0 / 6%));
   --glass-edge: oklch(1 0 0 / 85%);
-  --glass-shadow: inset 0 1px 0 oklch(1 0 0 / 90%), 0 18px 40px -22px oklch(0.318 0.045 81.4 / 35%);
+  --glass-shadow: inset 0 1px 0 oklch(1 0 0 / 90%), 0 18px 40px -22px oklch(0.3 0.05 270 / 35%);
   /* The thin scrollbar's thumb, on a clear track. Solid enough to find at a glance. */
-  --scrollbar: oklch(0.23 0.02 173.3 / 30%);
-  /* Behind a dialog: a green-black at 22%, over a blur (see `veil`). */
-  --veil: oklch(0.216 0.017 152.5 / 22%); /* rgba(20, 28, 22, 0.22) */
+  --scrollbar: oklch(0.22 0.03 270 / 30%);
+  /* Behind a dialog: an ink at 22%, over a blur (see `veil`). */
+  --veil: oklch(0.2 0.04 270 / 22%); /* rgba(20, 28, 22, 0.22) */
   --veil-solid: oklch(0 0 0 / 30%);
   /* Three soft lights behind the page: the brand colour, the accent and a pale brand. BRAND */
-  --glow-1: oklch(0.573 0.093 172.9 / 26%);
-  --glow-2: oklch(0.72 0.145 75.8 / 20%);
-  --glow-3: oklch(0.803 0.067 165 / 34%);
+  --glow-1: oklch(0.6 0.14 272 / 22%);
+  --glow-2: oklch(0.75 0.1 195 / 22%);
+  --glow-3: oklch(0.85 0.06 285 / 34%);
   /* The sidebar's wash (see `wash`): how strongly it shows, and its two
      marbled images. The colours are in the images. */
   --wash-strength: 20%;
   /* The main menu's tint, under the wash: the primary, thin, so the glass
      reads a step darker. BRAND */
-  --rail-tint: oklch(0.49 0.08 176.5 / 12%);
+  --rail-tint: oklch(0.48 0.15 272 / 12%);
   /* The grey text inside the main menu, a step darker than --muted-foreground,
      so its headings stay readable (4.5:1) on the tinted glass. */
-  --rail-muted: oklch(0.44 0.015 161.7);
+  --rail-muted: oklch(0.44 0.025 270);
   --wash-marble-a: url("/wash/marble-a.svg");
   --wash-marble-b: url("/wash/marble-b.svg");
   /* The picked tab in a tab list: a white pill lifted by a soft shadow, with
      no ring. (The picked menu item is the primary: see --sidebar-primary.) */
-  --pill-shadow: 0 1px 2px oklch(0.318 0.045 81.4 / 8%), 0 6px 14px -8px oklch(0.318 0.045 81.4 / 30%);
+  --pill-shadow: 0 1px 2px oklch(0.3 0.05 270 / 8%), 0 6px 14px -8px oklch(0.3 0.05 270 / 30%);
   /* The sidebar is glass. Its items are the page's full ink, solid: see-through
      text went grey over the glow. Headings and counts are muted-foreground. */
-  --sidebar: oklch(0.994 0.007 88.6 / 58%);
-  --sidebar-foreground: oklch(0.23 0.02 173.3);
+  --sidebar: oklch(0.995 0.003 265 / 58%);
+  --sidebar-foreground: oklch(0.22 0.03 270);
   /* The picked menu item, in the sidebar and the phone's tab bar: the primary,
      lit like the primary button, with white on it, so where you are reads at a
      glance. BRAND */
-  --sidebar-primary: oklch(0.49 0.08 176.5);
+  --sidebar-primary: oklch(0.48 0.15 272);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.318 0.045 81.4 / 5%);
-  --sidebar-accent-foreground: oklch(0.23 0.02 173.3);
-  --sidebar-border: oklch(0.318 0.045 81.4 / 9%);
-  --sidebar-ring: oklch(0.49 0.08 176.5); /* BRAND */
+  --sidebar-accent: oklch(0.3 0.05 270 / 5%);
+  --sidebar-accent-foreground: oklch(0.22 0.03 270);
+  --sidebar-border: oklch(0.3 0.05 270 / 9%);
+  --sidebar-ring: oklch(0.48 0.15 272); /* BRAND */
 }
 
 /* ── Dark ──────────────────────────────────────────────────────────────────── */
 /* Lifted, not inverted: the light values are too dark to read on a dark page.
-   The page is near-black green, so the glow and the glass have depth. */
+   The page is near-black navy, so the glow and the glass have depth. */
 .dark {
-  --background: oklch(0.173 0.014 169.5); /* #0A120F BRAND */
-  --foreground: oklch(0.956 0.009 134.9); /* #EEF2EC */
-  --card: oklch(0.215 0.017 168.2); /* #121C18 */
-  --card-foreground: oklch(0.956 0.009 134.9);
-  --popover: oklch(0.224 0.016 168.3 / 90%); /* #141E1A at 90% */
-  --popover-foreground: oklch(0.956 0.009 134.9);
-  --primary: oklch(0.701 0.099 177.3); /* #4FB39E BRAND */
-  --primary-foreground: oklch(0.22 0.036 176.3); /* #04201A */
+  --background: oklch(0.165 0.02 272); /* #0B0E17 BRAND */
+  --foreground: oklch(0.955 0.008 265); /* #EDF0F6 */
+  --card: oklch(0.205 0.024 272); /* #131722 */
+  --card-foreground: oklch(0.955 0.008 265);
+  --popover: oklch(0.215 0.024 272 / 90%); /* #151925 at 90% */
+  --popover-foreground: oklch(0.955 0.008 265);
+  --primary: oklch(0.72 0.12 275); /* #8F9EEF BRAND */
+  --primary-foreground: oklch(0.2 0.06 275); /* #0F1231 */
   --secondary: oklch(1 0 0 / 5%);
-  --secondary-foreground: oklch(0.956 0.009 134.9);
+  --secondary-foreground: oklch(0.955 0.008 265);
   --muted: oklch(1 0 0 / 5%);
-  --muted-foreground: oklch(0.696 0.019 164.4); /* #93A19A */
+  --muted-foreground: oklch(0.7 0.025 268); /* #989EAF */
   --accent: oklch(1 0 0 / 6%);
-  --accent-foreground: oklch(0.956 0.009 134.9);
+  --accent-foreground: oklch(0.955 0.008 265);
   --destructive: oklch(0.734 0.129 36.5); /* #EE8A6E */
   --destructive-foreground: oklch(0.207 0.05 37.7); /* #2A0E06 */
   --success: oklch(0.788 0.113 152.7); /* #7FCF97 */
@@ -709,22 +709,22 @@
   --upcoming: oklch(0.757 0.083 313.3); /* #C3A1D6 */
   --waiting: oklch(0.792 0.131 78.1); /* #E9B04F */
   --waiting-foreground: oklch(0.188 0.03 81.9); /* #1A1204 */
-  --brand-accent: oklch(0.828 0.099 80.7); /* #E8C07A BRAND */
+  --brand-accent: oklch(0.8 0.09 195); /* #72D0D0 BRAND */
   --brand-surface:
-    radial-gradient(120% 90% at 0% 0%, oklch(0.701 0.099 177.3 / 42%) 0%, transparent 55%),
-    radial-gradient(70% 60% at 100% 40%, oklch(0.788 0.119 81.8 / 28%) 0%, transparent 60%),
-    linear-gradient(145deg, oklch(0.259 0.039 175.7) 0%, oklch(0.336 0.055 174.7) 55%, oklch(0.396 0.066 174.3) 100%); /* #0B2A23 #0F4035 #145244 BRAND */
-  --on-brand: oklch(0.953 0.026 90.1); /* BRAND */
-  --on-brand-muted: oklch(0.953 0.026 90.1 / 86%);
-  --brand-ring: oklch(0.804 0.113 82.4); /* BRAND */
+    radial-gradient(120% 90% at 0% 0%, oklch(0.72 0.12 275 / 42%) 0%, transparent 55%),
+    radial-gradient(70% 60% at 100% 40%, oklch(0.75 0.1 195 / 28%) 0%, transparent 60%),
+    linear-gradient(145deg, oklch(0.22 0.06 275) 0%, oklch(0.28 0.09 273) 55%, oklch(0.33 0.11 271) 100%); /* #131736 #1B2354 #222E6D BRAND */
+  --on-brand: oklch(0.97 0.01 265); /* BRAND */
+  --on-brand-muted: oklch(0.97 0.01 265 / 86%);
+  --brand-ring: oklch(0.82 0.1 195); /* BRAND */
   --identity-1: oklch(0.749 0.069 240.8); /* #86B4D6 */
   --identity-2: oklch(0.787 0.097 85); /* #D6B56F */
   --identity-3: oklch(0.755 0.078 295.5); /* #B3A6DC */
-  --identity-4: oklch(0.701 0.099 177.3); /* #4FB39E */
+  --identity-4: oklch(0.72 0.12 275); /* #8F9EEF */
   --border: oklch(1 0 0 / 7%);
   --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.701 0.099 177.3); /* BRAND */
-  --chart-1: oklch(0.701 0.099 177.3);
+  --ring: oklch(0.72 0.12 275); /* BRAND */
+  --chart-1: oklch(0.72 0.12 275);
   --chart-2: oklch(0.749 0.069 240.8);
   --chart-3: oklch(0.792 0.131 78.1);
   --chart-4: oklch(0.757 0.083 313.3);
@@ -734,33 +734,33 @@
   --lift-shadow: inset 0 1px 0 oklch(1 0 0 / 6%), 0 0 0 1px oklch(1 0 0 / 10%), 0 26px 44px -22px oklch(0 0 0 / 90%);
   --pop-shadow: inset 0 1px 0 oklch(1 0 0 / 6%), 0 0 0 1px oklch(1 0 0 / 8%), 0 40px 80px -30px oklch(0 0 0 / 90%);
   --quiet-shadow: inset 0 0 0 1px oklch(1 0 0 / 12%), inset 0 1px 0 oklch(1 0 0 / 5%);
-  --primary-lit: linear-gradient(180deg, oklch(0.775 0.096 176.6) 0%, oklch(0.701 0.099 177.3) 100%); /* #6CCAB4 to #4FB39E BRAND */
-  --button-shadow: inset 0 1px 0 oklch(1 0 0 / 35%), 0 0 0 1px oklch(0.626 0.092 176.3), 0 10px 24px -10px oklch(0.701 0.099 177.3 / 55%);
-  --glass: oklch(0.224 0.016 168.3 / 55%);
+  --primary-lit: linear-gradient(180deg, oklch(0.79 0.1 275) 0%, oklch(0.72 0.12 275) 100%); /* #A8B6FB to #8F9EEF BRAND */
+  --button-shadow: inset 0 1px 0 oklch(1 0 0 / 35%), 0 0 0 1px oklch(0.64 0.12 275), 0 10px 24px -10px oklch(0.72 0.12 275 / 55%);
+  --glass: oklch(0.215 0.024 272 / 55%);
   --glass-sheen: linear-gradient(180deg, oklch(1 0 0 / 6%), oklch(1 0 0 / 0%));
   --glass-edge: oklch(1 0 0 / 9%);
   --glass-shadow: inset 0 1px 0 oklch(1 0 0 / 7%), 0 24px 50px -28px oklch(0 0 0 / 90%);
   --scrollbar: oklch(1 0 0 / 24%);
   --veil: oklch(0 0 0 / 45%);
   --veil-solid: oklch(0 0 0 / 55%);
-  --glow-1: oklch(0.701 0.099 177.3 / 30%);
-  --glow-2: oklch(0.788 0.119 81.8 / 14%);
-  --glow-3: oklch(0.488 0.077 171 / 42%);
-  /* A deep brand colour, so the dark glass turns greener without getting lighter. BRAND */
-  --rail-tint: oklch(0.3 0.06 176.5 / 45%);
-  --rail-muted: oklch(0.75 0.019 164.4);
+  --glow-1: oklch(0.72 0.12 275 / 30%);
+  --glow-2: oklch(0.75 0.1 195 / 14%);
+  --glow-3: oklch(0.45 0.12 275 / 42%);
+  /* A deep brand colour, so the dark glass takes the brand's hue without getting lighter. BRAND */
+  --rail-tint: oklch(0.3 0.1 275 / 45%);
+  --rail-muted: oklch(0.75 0.025 268);
   --wash-marble-a: url("/wash/marble-a-dark.svg");
   --wash-marble-b: url("/wash/marble-b-dark.svg");
   /* A shadow barely shows on a dark page, so the tab pill gets a lit top edge. */
   --pill-shadow: inset 0 1px 0 oklch(1 0 0 / 6%);
-  --sidebar: oklch(0.224 0.016 168.3 / 55%);
-  --sidebar-foreground: oklch(0.956 0.009 134.9);
-  --sidebar-primary: oklch(0.701 0.099 177.3); /* BRAND */
-  --sidebar-primary-foreground: oklch(0.22 0.036 176.3);
+  --sidebar: oklch(0.215 0.024 272 / 55%);
+  --sidebar-foreground: oklch(0.955 0.008 265);
+  --sidebar-primary: oklch(0.72 0.12 275); /* BRAND */
+  --sidebar-primary-foreground: oklch(0.2 0.06 275);
   --sidebar-accent: oklch(1 0 0 / 5%);
-  --sidebar-accent-foreground: oklch(0.956 0.009 134.9);
+  --sidebar-accent-foreground: oklch(0.955 0.008 265);
   --sidebar-border: oklch(1 0 0 / 7%);
-  --sidebar-ring: oklch(0.701 0.099 177.3); /* BRAND */
+  --sidebar-ring: oklch(0.72 0.12 275); /* BRAND */
 }
 
 /* Smooth iOS-style corners, where the browser draws them (Chrome and Edge).

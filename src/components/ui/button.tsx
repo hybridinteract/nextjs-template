@@ -12,7 +12,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Lit from above, with a rim and a green glow: the one thing to press.
+        // Lit from above, with a rim and a glow of its own colour: the one thing to press.
         default: "bg-primary bg-primary-lit text-primary-foreground shadow-button hover:brightness-106",
         destructive:
           "bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/30",

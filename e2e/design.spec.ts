@@ -1,13 +1,14 @@
 import { test, expect } from "@playwright/test";
-import { signIn } from "./fixtures/helpers";
+import { signIn, visibleText } from "./fixtures/helpers";
 
 // The design page is what people and Claude copy from. If a shared part breaks,
 // or the page overflows a phone, every screen built from it inherits the fault.
 
 const DESIGN_PAGES: [path: string, headings: string[]][] = [
-  ["/dashboard/design/foundations", ["Colour", "Type"]],
+  ["/dashboard/design/foundations", ["Colour", "Type", "Shape and size", "Motion"]],
   ["/dashboard/design/controls", ["Buttons", "Fields", "Status", "Feedback"]],
-  ["/dashboard/design/content", ["Data", "Dialogs"]],
+  ["/dashboard/design/content", ["Cards", "Data", "Empty states", "Dialogs"]],
+  ["/dashboard/design/tables", ["Try it"]],
 ];
 
 test("the design pages show every section, and their dialogs open", async ({ page }) => {
@@ -19,6 +20,7 @@ test("the design pages show every section, and their dialogs open", async ({ pag
     }
   }
 
+  await page.goto("/dashboard/design/content");
   await page.getByRole("button", { name: "Centred" }).click();
   await expect(page.getByRole("dialog", { name: "New order" })).toBeVisible();
 });
@@ -42,4 +44,19 @@ test("a toast raised on the dashboard shows", async ({ page }) => {
   await page.goto("/dashboard/design/controls");
   await page.getByRole("button", { name: "Success", exact: true }).click();
   await expect(page.getByText("Order created")).toBeVisible();
+});
+
+test("the Tables page is a working list: search, paging and the row's panel", async ({ page }) => {
+  // It's where someone sees what DataView does before building a list. If its
+  // sample rows stopped filtering or paging, the demo would show a broken list.
+  await signIn(page);
+  await page.goto("/dashboard/design/tables");
+  await expect(page.getByText("Page 1 of 4").first()).toBeVisible();
+
+  await page.getByPlaceholder("Search orders or customers…").fill("ORD-1050");
+  await expect(visibleText(page, "ORD-1050")).toHaveCount(1);
+  await expect(visibleText(page, "ORD-1042")).toHaveCount(0);
+
+  await visibleText(page, "ORD-1050").first().click();
+  await expect(page.getByRole("dialog", { name: "ORD-1050" })).toBeVisible();
 });

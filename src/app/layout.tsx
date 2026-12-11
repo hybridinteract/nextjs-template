@@ -1,27 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Fraunces, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { APP_NAME } from "@/lib/brand";
 import "./globals.css";
 
-// The three faces of the design system, loaded once. Figtree for everything you
-// read and type. Fraunces for headings and big numbers, never in a table, a form
-// or a label. Geist Mono for IDs. See docs/rules/18-design-system.md.
+// The three faces of the design system, loaded once. Geist for everything you
+// read and type. Bricolage Grotesque for headings and big numbers, never in a
+// table, a form or a label. Geist Mono for IDs. See docs/rules/18-design-system.md.
 //
 // Rebranding: swap the faces here and keep the three variable names, which
 // globals.css reads. See docs/REBRAND.md.
-const sansFace = Figtree({
+const sansFace = Geist({
   variable: "--font-sans-face",
   subsets: ["latin"],
 });
 
-// The optical-size axis draws the big numbers finer than the 17px card titles,
-// which is most of why they look set rather than scaled. Italic is for the name
-// in the dashboard greeting.
-const displayFace = Fraunces({
+// The optical-size axis draws the big headlines tighter and the 17px card
+// titles a little wider, which is most of why they look set rather than
+// scaled. It has no italic: emphasis in a heading is colour.
+const displayFace = Bricolage_Grotesque({
   variable: "--font-display-face",
   subsets: ["latin"],
-  style: ["normal", "italic"],
   axes: ["opsz"],
 });
 
@@ -53,8 +52,8 @@ export const viewport: Viewport = {
   // do not flash the wrong colour on load.
   themeColor: [
     // The page colours, --background in globals.css. Change with them.
-    { media: "(prefers-color-scheme: light)", color: "#f5f1e8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a120f" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f6fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0e17" },
   ],
   // Lets the app paint into the safe areas on a notched phone. The Modal's
   // bottom sheet already pads for the home indicator with env(safe-area-inset-*).

@@ -17,7 +17,7 @@ import { deflateSync } from "node:zlib";
 import { writeFileSync } from "node:fs";
 
 /** The mark: a rounded square in the brand colour with a lighter diagonal band. */
-const BG = [24, 24, 27]; // zinc-900 — matches --primary in the default light theme
+const BG = [66, 83, 177]; // #4253B1, --primary in the light theme (globals.css). Change with it.
 const FG = [250, 250, 250];
 
 function crc32(buf) {

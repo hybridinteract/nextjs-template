@@ -19,7 +19,7 @@ export default function LoginPage() {
       <section className="grid place-items-center rounded-xl bg-card px-5 py-7 shadow-card sm:px-10 sm:py-10 lg:py-16">
         <div className="w-full max-w-sm animate-rise">
           <h1 className="font-display text-greeting text-foreground">
-            Welcome <em className="font-normal text-brand-accent">back.</em>
+            Welcome <em className="not-italic text-brand-accent">back.</em>
           </h1>
           <p className="mt-3 text-base text-muted-foreground sm:mt-4">Sign in to pick up where you left off.</p>
           <div className="mt-6 sm:mt-8">

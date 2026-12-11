@@ -3,9 +3,9 @@
 import { Button } from "@/components/ui/button";
 import { AreaHome } from "@/components/layout/area-home";
 import { DESIGN_AREA } from "@/app/(dashboard)/areas";
-import { DataSection, DialogsSection } from "./content";
+import { CardsSection, DataSection, DialogsSection, EmptySection } from "./content";
 import { ButtonsSection, FeedbackSection, FieldsSection, StatusSection } from "./controls";
-import { ColourSection, TypeSection } from "./foundations";
+import { ColourSection, MotionSection, ShapeSection, TypeSection } from "./foundations";
 
 /**
  * The design system's pages, one per group of parts. Building a screen? Find
@@ -14,7 +14,8 @@ import { ColourSection, TypeSection } from "./foundations";
  * needs one. The rules behind each section are in docs/rules/10-styling.md.
  *
  * It only uses parts `ncube remove` cannot take out, so it keeps compiling
- * whatever a project removes.
+ * whatever a project removes. The one exception is the Tables page
+ * (`tables.tsx`), a working DataView, which `ncube remove data-view` deletes.
  *
  * A client file: the home page hands the area, icons and all, to AreaHome.
  */
@@ -25,9 +26,11 @@ export function DesignHome() {
 
 export function DesignFoundations() {
   return (
-    <DesignPage contents={[["colour", "Colour"], ["type", "Type"]]}>
+    <DesignPage contents={[["colour", "Colour"], ["type", "Type"], ["shape", "Shape and size"], ["motion", "Motion"]]}>
       <ColourSection />
       <TypeSection />
+      <ShapeSection />
+      <MotionSection />
     </DesignPage>
   );
 }
@@ -45,8 +48,10 @@ export function DesignControls() {
 
 export function DesignContent() {
   return (
-    <DesignPage contents={[["data", "Data"], ["dialogs", "Dialogs"]]}>
+    <DesignPage contents={[["cards", "Cards"], ["data", "Data"], ["empty", "Empty states"], ["dialogs", "Dialogs"]]}>
+      <CardsSection />
       <DataSection />
+      <EmptySection />
       <DialogsSection />
     </DesignPage>
   );

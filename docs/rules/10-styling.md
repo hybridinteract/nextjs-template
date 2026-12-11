@@ -1,9 +1,11 @@
 # Styling — semantic tokens only
 
 > Read this before you write a colour.
-> Last verified against the code: 30 Sep 2026.
+> Last verified against the code: 11 Dec 2026.
 
-Guardrail: [`../../CLAUDE.md`](../../CLAUDE.md) §10.
+Guardrail: [`../../CLAUDE.md`](../../CLAUDE.md) §10. The look itself (type scale, surfaces,
+motion, which part for which job): [`18-design-system.md`](18-design-system.md). Changing the
+brand: [`../REBRAND.md`](../REBRAND.md).
 
 ---
 
@@ -60,8 +62,10 @@ not produce a class.
 | Token group | Tokens |
 |---|---|
 | Surface | `background` `foreground` `card` `card-foreground` `popover` `muted` `accent` |
-| Brand | `primary` `primary-foreground` `secondary` `secondary-foreground` |
-| Semantic | `destructive` **`success`** **`warning`** **`info`** |
+| Brand | `primary` `primary-foreground` `brand-accent` `brand-surface` (`bg-brand`) `on-brand` `on-brand-muted` `brand-ring` |
+| Tints | `secondary` `secondary-foreground` (see-through, like `muted`) |
+| Semantic | `destructive` **`success`** **`warning`** **`info`** `upcoming` `waiting` `waiting-foreground` |
+| Which one, never a status | `identity-1` … `identity-4` |
 | Structure | `border` `input` `ring` `radius` |
 | Sidebar | `sidebar` `sidebar-foreground` `sidebar-primary` `sidebar-accent` `sidebar-border` |
 | Charts | `chart-1` … `chart-5` |
@@ -90,22 +94,23 @@ tokens like everyone else. Tests and `app/global-error.tsx` sit with `shared/`.
 
 ### The design page
 
-`/dashboard/design` shows every shared part in its common states: colours, type, buttons,
-fields, status tones, data, toasts and dialogs. It uses only parts `ncube remove` cannot
-take out, so it keeps compiling whatever a project removes. It is not in the sidebar,
-because it is for developers. `e2e/design.spec.ts` checks every section renders and the page
-does not scroll sideways on a phone. Claude reaches it through the `build-ui` skill in
+`/dashboard/design` shows every shared part in its common states, on four pages:
+Foundations (colour, type, shape, motion), Controls (buttons, fields, status, toasts),
+Content (cards, tables, empty states, dialogs) and Tables, a working list on sample rows
+where you can search, filter, page, pick rows, and hide and pin columns. It is an area with
+its own side menu (rule 08), so it is also the example to copy for one. It uses only parts
+`ncube remove` cannot take out, so it keeps compiling whatever a project removes. Tables is
+the exception: `ncube remove data-view` deletes it. It is in the sidebar under "Developer"
+only while you run `npm run dev` (`developerNavItems` in `app/(dashboard)/config.ts`),
+because it is for developers, not for the people using the app. ⌘K finds it always. `e2e/design.spec.ts` checks every section renders
+and no page scrolls sideways on a phone. Claude reaches it through the `build-ui` skill in
 `.claude/skills/`.
 
 ### Rebranding
 
-Change the values in `:root` and `.dark`. Nothing else. Use [oklch.com](https://oklch.com)
-to pick in the same colour space as the defaults.
-
-```css
-:root  { --primary: oklch(0.55 0.20 250); --radius: 0.75rem; }
-.dark  { --primary: oklch(0.70 0.18 250); }
-```
+Change the values of the lines marked `BRAND` in `:root` and `.dark`, never the token names.
+The fonts, logo, icons and the few hex copies outside the CSS are listed in
+[`../REBRAND.md`](../REBRAND.md).
 
 ## 4. Deliberately not done
 
@@ -114,10 +119,8 @@ to pick in the same colour space as the defaults.
 | **No `tailwind.config.js`** | Tailwind v4 is CSS-native. Configuration lives in `globals.css`, which is also where the tokens are — one file instead of two that must agree. |
 | **No `styles.ts` string constants** | A `btnPrimary` string is a second button API that does not know about `variant`, `size`, `disabled` or focus rings. Use `<Button>`. |
 | **A diff view is the one place accent colour touches body text** | Use `destructive` / `success` / `warning` for removed / added / modified, and keep row body text on `text-foreground` — only the markers and totals take the accent. |
-| **No motion tokens** | Herbally IP has a set: four durations and three easings, in CSS and in `lib/motion.ts`. The template has two Motion (`motion/react`) animations, the Modal and the bulk-action bar. A shared module for two call sites is an abstraction before its time. Add the set when a project's own design sets timings. |
-| **No named type scale** | Herbally IP names its sizes (`text-title`, `text-small`) because its design study set them. The template uses Tailwind's scale as it is. A project with its own design adds `--text-*` tokens in `globals.css`, and the lint message should then name them. |
 | **`app/global-error.tsx` uses inline hex** | It replaces the whole document when the **root layout itself** throws — the layout that would have loaded `globals.css` is what failed. It cannot reference a token that is not loaded. With the next row, the only place in the app allowed literal colours, and why the grep below excludes it. |
-| **The browser's `theme-color` is hex too** | `viewport.themeColor` in `app/layout.tsx` and the colours in `app/manifest.ts` become a `<meta>` tag and a manifest field. The browser paints its own toolbar from them, outside the page, where no CSS variable reaches. Change them by hand with a rebrand. |
+| **The browser's `theme-color` is hex too** | `viewport.themeColor` in `app/layout.tsx` and the colours in `app/manifest.ts` become a `<meta>` tag and a manifest field. The browser paints its own toolbar from them, outside the page, where no CSS variable reaches. Change them by hand with a rebrand (REBRAND.md §5). |
 
 ## 5. New module checklist
 
