@@ -75,6 +75,8 @@ conflict. Take fixes one by one instead. What changes for code built on 0.4.0:
 - The app's name is read from `src/lib/brand.ts` everywhere, the manifest included.
 - The placeholder app icons, the browser bar colours and the crash page use the new palette.
 - `onGreen` in the menu code is `onPrimary`.
+- The TanStack Query devtools button is gone, and so is `@tanstack/react-query-devtools`.
+  It sat over the page in development, on top of the tab bar and the wash.
 - Rules 07, 08 and 10 and `CLAUDE.md` describe the new parts. Rule 10 no longer says there
   are no motion tokens or named sizes.
 
