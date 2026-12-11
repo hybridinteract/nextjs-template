@@ -82,6 +82,9 @@ conflict. Take fixes one by one instead. What changes for code built on 0.4.0:
 - **Sign-in needs `expires_in` in the backend's token reply**, and fails loudly without it.
   The access cookie now lives as long as the token does. Phoenix, Influen and Herbally IP
   all send it. The mock sends 7200.
+- **`entityName` on `<DataView>` takes `{ one, many }`**, not a string, so one row reads
+  "1 order", not "1 orders". A project passing a string gets a type error. The generator
+  writes the new form.
 - The browser tests start their mock on port 8797, not 8787. A `npm run dev:mock` left
   running from before a mock change was being reused, so the suite tested old replies.
 
@@ -99,6 +102,11 @@ conflict. Take fixes one by one instead. What changes for code built on 0.4.0:
   the dashboard. `safeRedirect` refuses a link to another site.
 - A server that can't be reached shows "Can't reach the server" with a Try again button. It
   used to leave an empty dashboard, or say your session had ended.
+- A list on a page past the end, as a bulk delete leaves the last page, steps back to the
+  last page with rows. It said "nothing here yet", with no Previous button.
+- A trailing space in a list search, as a phone keyboard adds, no longer finds nothing.
+- Searching, sorting, paging and switching tabs no longer render the page on the server
+  again. `useDataView` and `useTabState` use `history.replaceState`, not `router.replace`.
 
 ---
 

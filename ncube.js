@@ -534,7 +534,7 @@ ${canCreate}  const [panel, setPanel] = useState<Panel>({ kind: "closed" });
         filters={FILTERS}
         sortOptions={SORT_OPTIONS}
         searchPlaceholder="Search ${n.lowerPlural}…"
-        entityName="${n.lowerPlural}"
+        entityName={{ one: "${n.lower}", many: "${n.lowerPlural}" }}
         emptyState={${emptyState}}
         actions={${actions}}
       />

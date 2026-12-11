@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
 
 interface Tab {
   key: string;
@@ -27,7 +27,6 @@ interface UseTabStateOptions {
  */
 export function useTabState({ tabs, defaultTab, paramName = "tab" }: UseTabStateOptions) {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
 
   const fromUrl = searchParams?.get(paramName);
@@ -38,11 +37,14 @@ export function useTabState({ tabs, defaultTab, paramName = "tab" }: UseTabState
 
   const setActiveTab = useCallback(
     (tab: string) => {
-      const next = new URLSearchParams(searchParams?.toString() ?? "");
+      // From the browser, not useSearchParams: Next updates that hook a moment later.
+      const next = new URLSearchParams(window.location.search);
       next.set(paramName, tab);
-      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+      // Not router.replace, which rendered the whole page on the server again
+      // before the tab switched. Next keeps useSearchParams in step with this.
+      window.history.replaceState(null, "", `${pathname}?${next.toString()}`);
     },
-    [paramName, searchParams, pathname, router],
+    [paramName, pathname],
   );
 
   return [activeTab, setActiveTab] as const;

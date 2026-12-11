@@ -25,7 +25,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { SearchableSelect } from "@/components/shared/searchable-select";
-import type { BulkConfig, BulkFieldAction, BulkOutcome } from "./types";
+import { countOf } from "./types";
+import type { BulkConfig, BulkFieldAction, BulkOutcome, EntityName } from "./types";
+
+const ITEMS: EntityName = { one: "item", many: "items" };
 
 /** Same threshold as the toolbar's filters — see `SEARCHABLE_FROM` there. */
 const SEARCHABLE_FROM = 10;
@@ -37,15 +40,15 @@ const TRIGGER_CLASS =
 export interface BulkActionBarProps {
   bulk: BulkConfig;
   selectedIds: string[];
-  entityName?: string;
+  entityName?: EntityName;
   onDone: () => void;
 }
 
-function summarize(outcome: BulkOutcome, entityName: string) {
+function summarize(outcome: BulkOutcome, entityName: EntityName) {
   if (outcome.failed.length === 0) {
-    return `Updated ${outcome.updated} ${entityName}.`;
+    return `Updated ${countOf(outcome.updated, entityName)}.`;
   }
-  return `Updated ${outcome.updated} ${entityName}, ${outcome.failed.length} skipped.`;
+  return `Updated ${countOf(outcome.updated, entityName)}, ${outcome.failed.length} skipped.`;
 }
 
 /**
@@ -69,7 +72,7 @@ function reportOutcome(outcome: BulkOutcome, message: string) {
  * High-contrast floating dock with ambient glow, bold selection badge,
  * and spring entrance animation so users immediately notice it.
  */
-export function BulkActionBar({ bulk, selectedIds, entityName = "items", onDone }: BulkActionBarProps) {
+export function BulkActionBar({ bulk, selectedIds, entityName = ITEMS, onDone }: BulkActionBarProps) {
   const [fieldKey, setFieldKey] = useState<string | null>(null);
   const [value, setValue] = useState<string | null>(null);
   const [pendingField, setPendingField] = useState<BulkFieldAction | null>(null);
@@ -139,8 +142,8 @@ export function BulkActionBar({ bulk, selectedIds, entityName = "items", onDone 
       reportOutcome(
         outcome,
         outcome.failed.length === 0
-          ? `Deleted ${outcome.updated} ${entityName}.`
-          : `Deleted ${outcome.updated} ${entityName}, ${outcome.failed.length} skipped.`,
+          ? `Deleted ${countOf(outcome.updated, entityName)}.`
+          : `Deleted ${countOf(outcome.updated, entityName)}, ${outcome.failed.length} skipped.`,
       );
       onDone();
     } catch {
@@ -153,7 +156,7 @@ export function BulkActionBar({ bulk, selectedIds, entityName = "items", onDone 
 
   const confirmCopy = pendingField?.confirm?.(pendingValue ?? "", count) ?? {
     title: `Change ${pendingField?.label ?? "field"}?`,
-    description: `Change ${pendingField?.label.toLowerCase()} of ${count} ${entityName} to “${
+    description: `Change ${pendingField?.label.toLowerCase()} of ${countOf(count, entityName)} to “${
       pendingField?.options.find((o) => o.value === pendingValue)?.label ?? pendingValue
     }”?`,
   };
@@ -302,7 +305,7 @@ export function BulkActionBar({ bulk, selectedIds, entityName = "items", onDone 
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {count} {entityName}?</AlertDialogTitle>
+            <AlertDialogTitle>Delete {countOf(count, entityName)}?</AlertDialogTitle>
             <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

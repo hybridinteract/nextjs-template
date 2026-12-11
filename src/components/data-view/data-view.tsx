@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { AlertCircle, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import type {
   BulkConfig,
   BulkFieldAction,
   DataViewParams,
+  EntityName,
   FilterConfig,
   SelectFilterConfig,
   SortOption,
@@ -74,7 +75,8 @@ export interface DataViewProps<T> {
   searchPlaceholder?: string;
   leading?: ReactNode;
   actions?: ReactNode;
-  entityName?: string;
+  /** What the list holds, `{ one: "order", many: "orders" }`, for the count and the bulk bar. */
+  entityName?: EntityName;
 
   /**
    * Enables row-selection checkboxes and the floating bulk action bar. Lives on
@@ -150,8 +152,19 @@ export function DataView<T>({
 
   // Nothing resolved yet is a *load*, not an empty result.
   const coldLoad = Boolean(isLoading) || (Boolean(isPending) && !error);
+  // A page past the end, as a bulk delete leaves the last page. Not "nothing here yet".
+  const pastTheEnd = !coldLoad && !error && data.length === 0 && params.page > 0;
   const showEmptyState =
-    !coldLoad && !error && data.length === 0 && !isFiltered && Boolean(emptyState);
+    !coldLoad && !error && data.length === 0 && params.page === 0 && !isFiltered && Boolean(emptyState);
+
+  // Step back to the last page with rows, so what still matches is on screen. Only
+  // when the total says this page is past the end: while the next page loads, the
+  // old empty rows are still shown, and stepping again would overshoot by a page.
+  const lastPage = Math.max(0, Math.ceil(total / params.pageSize) - 1);
+  const { setPage } = params;
+  useEffect(() => {
+    if (pastTheEnd && lastPage < params.page) setPage(lastPage);
+  }, [pastTheEnd, lastPage, params.page, setPage]);
 
   return (
     <div className="space-y-4">

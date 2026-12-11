@@ -155,7 +155,10 @@ const { data, isLoading, isPending, error, refetch } = useOrders(dv.apiParams);
 ```
 
 - State is **URL-synced** (shareable, back/forward aware); `namespace` prevents collisions
-  when a page has two tables. Backend does the actual search/sort/paginate.
+  when a page has two tables. Backend does the actual search/sort/paginate. The URL is
+  written with `history.replaceState`, so a page's server component sees it only on a
+  full load. Read list state in the client view.
+- `entityName={{ one: "order", many: "orders" }}`, both forms, so one row reads "1 order".
 - **Pass `isPending`, `error` and `onRetry` — all three.** Without them a failed list renders
   as an empty table ("there is no data"), and a slow one flashes the empty state.
 - Filter types: `select`, `multiselect`, `reference`, `daterange`, `numberrange`, `boolean`.

@@ -22,7 +22,8 @@ import {
 import { FilterFields } from "./filter-fields";
 import { FilterPanel } from "./filter-panel";
 import { FilterPills } from "./filter-pills";
-import type { DataViewParams, FilterConfig, SortOption } from "./types";
+import { nameFor } from "./types";
+import type { DataViewParams, EntityName, FilterConfig, SortOption } from "./types";
 
 /**
  * Past this many filters, the Filters button opens the panel instead of a
@@ -64,7 +65,7 @@ export interface DataToolbarProps {
   /** DataView's Columns button, beside Sort. */
   columnMenu?: ReactNode;
   totalCount?: number;
-  entityName?: string;
+  entityName?: EntityName;
   className?: string;
 }
 
@@ -118,7 +119,8 @@ export function DataToolbar({
 
       {totalCount !== undefined && entityName && (
         <p className="text-small text-muted-foreground">
-          <span className="font-semibold text-foreground tabular-nums">{totalCount}</span> {entityName}
+          <span className="font-semibold text-foreground tabular-nums">{totalCount}</span>{" "}
+          {nameFor(totalCount, entityName)}
         </p>
       )}
     </div>
@@ -133,7 +135,7 @@ function FilterControl({
 }: {
   filters: FilterConfig[];
   params: DataViewParams;
-  entityName?: string;
+  entityName?: EntityName;
 }) {
   const [panelOpen, setPanelOpen] = useState(false);
   const count = params.activeFilterCount;

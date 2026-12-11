@@ -5,7 +5,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { useResetOnOpen } from "@/lib/forms";
 import { FilterFields, countActive } from "./filter-fields";
-import type { DataViewParams, FilterConfig } from "./types";
+import type { DataViewParams, EntityName, FilterConfig } from "./types";
 
 /**
  * The filter panel, for a list with more filters than the toolbar's dropdown
@@ -32,7 +32,7 @@ export function FilterPanel({
   onClose: () => void;
   filters: FilterConfig[];
   params: DataViewParams;
-  entityName?: string;
+  entityName?: EntityName;
 }) {
   const applied = params.filters;
   const [draft, setDraft] = useState<Record<string, string>>(applied);
@@ -79,7 +79,7 @@ export function FilterPanel({
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
           Each filter narrows the list further. Within one filter, any chosen value
-          matches: pick two statuses and you get {entityName ?? "rows"} in either.
+          matches: pick two statuses and you get {entityName?.many ?? "rows"} in either.
         </p>
         <FilterFields filters={filters} values={draft} onChange={change} />
       </div>

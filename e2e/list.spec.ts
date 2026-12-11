@@ -66,6 +66,56 @@ test("numbers and dates render through the shared layers", async ({ page }) => {
   await expect(visibleText(page, "01 Jul 2026").first()).toBeVisible();
 });
 
+test("a trailing space from a phone keyboard still finds the rows", async ({ page }) => {
+  // A suggested word ends in a space. Sent as typed, "Widget 4 " matched nothing.
+  await goToList(page);
+  await page.getByPlaceholder("Search widgets…").fill("Widget 4 ");
+  await expect(visibleText(page, "8 widgets")).toBeVisible();
+});
+
+test("one row is counted as '1 widget', not '1 widgets'", async ({ page }) => {
+  // The count used to add the plural to every number.
+  await goToList(page, "?widgets.q=Widget+47");
+  await expect(visibleText(page, "1 widget")).toBeVisible();
+});
+
+test("a page past the end steps back to the last page with rows", async ({ page }) => {
+  // What a bulk delete leaves on the last page. It said "No widgets yet", with no
+  // Previous button, while 47 widgets existed.
+  await goToList(page, "?widgets.page=9");
+  await expect(page).toHaveURL(/widgets\.page=2/);
+  await expect(visibleText(page, "Widget 47")).toBeVisible();
+  await expect(visibleText(page, "No widgets yet")).toHaveCount(0);
+});
+
+test("a search that shrinks the list past this page goes back to its first", async ({ page }) => {
+  // Eight matches fit on page 1, so page 3 of the search is past the end.
+  await goToList(page, "?widgets.q=Widget+4&widgets.page=2");
+  await expect(visibleText(page, "Widget 40")).toBeVisible();
+  await expect(page).not.toHaveURL(/widgets\.page=/);
+});
+
+test("searching and sorting don't render the page on the server again", async ({ page }) => {
+  // router.replace fetched the whole page from the server on every filter, sort
+  // and page change, before the list could react. The URL alone is enough.
+  await goToList(page);
+  await expect(visibleText(page, "47 widgets")).toBeVisible();
+  const serverRenders: string[] = [];
+  page.on("request", (request) => {
+    const headers = request.headers();
+    // Link prefetches carry this header too. They are not what this checks.
+    if (headers["rsc"] && !headers["next-router-prefetch"]) serverRenders.push(request.url());
+  });
+
+  await page.getByPlaceholder("Search widgets…").fill("Widget 4");
+  await expect(visibleText(page, "8 widgets")).toBeVisible();
+  await page.getByRole("button", { name: /Name|Sort/ }).first().click();
+  await page.getByRole("menuitem", { name: "Price" }).click();
+  await expect(page).toHaveURL(/widgets\.sort=price/);
+
+  expect(serverRenders).toEqual([]);
+});
+
 // ── Filters ──────────────────────────────────────────────────────────────────
 // The fixture has five filters, so its Filters button opens the panel. The
 // counts are the fixture's own rows, filtered the way a backend would.

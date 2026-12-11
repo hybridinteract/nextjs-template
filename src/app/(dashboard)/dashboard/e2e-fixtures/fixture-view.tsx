@@ -212,7 +212,7 @@ export function FixtureView() {
         filters={filters}
         sortOptions={SORTS}
         searchPlaceholder="Search widgets…"
-        entityName="widgets"
+        entityName={{ one: "widget", many: "widgets" }}
         emptyState={
           <EmptyState
             title="No widgets yet"

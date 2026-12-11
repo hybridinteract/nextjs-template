@@ -59,7 +59,7 @@ const { data, isLoading, isPending, error, refetch } = useOrders(dv.apiParams);
   filters={FILTERS}
   sortOptions={SORT_OPTIONS}
   searchPlaceholder="Search orders…"
-  entityName="orders"
+  entityName={{ one: "order", many: "orders" }}
   emptyState={<EmptyOrders canCreate={canCreate} onCreate={openCreate} />}
   actions={canCreate && <Button onClick={openCreate}>Add order</Button>}
 />
@@ -75,7 +75,7 @@ const { data, isLoading, isPending, error, refetch } = useOrders(dv.apiParams);
 | `filter-pills.tsx` | One removable pill per applied filter. |
 | `reference-filter.tsx` | The reference filter's control and pill, and its type. `ncube remove reference` deletes it. |
 | `filter-parts.tsx` | Chips, the checkbox list, the label frame and the pill, shared by the three above. |
-| `data-pagination.tsx` | Prev/next, hidden when there is one page. |
+| `data-pagination.tsx` | Prev/next, hidden when there is one page. A page past the end still counts, so Previous is there. |
 | `use-row-selection.ts` | Page-scoped selection; clears when the row set changes. |
 | `bulk-action-bar.tsx` | The floating bar: mass field edits and delete. |
 | `src/components/shared/data-table/` | The table itself — sortable headers, checkboxes, and a card layout below `md`. |
@@ -87,6 +87,24 @@ const { data, isLoading, isPending, error, refetch } = useOrders(dv.apiParams);
 3. empty **and unfiltered** → your `emptyState`.
 4. empty **under a filter** → the plain "No results found." — because the fix there is to
    clear the filter, not to create a record.
+
+**A page past the end** is not one of them. A bulk delete that empties the last page, or a
+shared link to page 9 of a list that shrank, has no rows but is not empty. `DataView` steps
+back to the last page that has rows. Before, an unfiltered list said "No widgets yet" there,
+with no Previous button.
+
+**The URL is written with `window.history.replaceState`**, not `router.replace`. Next keeps
+`useSearchParams` in step with it, and it skips rendering the page on the server again, which
+`router.replace` did on every keystroke of a search, every sort and every page. So a list
+page's server component sees the query string only on a full load, never a change to it.
+Read list state in the client view.
+`useTabState` writes tabs the same way.
+
+**The search is trimmed** before it is sent, not in the box. A phone keyboard puts a space
+after a suggested word, and the backend then matched nothing.
+
+**`entityName` takes both forms**, `{ one: "order", many: "orders" }`. The count, the bulk
+bar and its dialogs say "1 order" and "3 orders". With one string they said "1 orders".
 
 **The filter types.** Each is a `FilterConfig` with a `type`:
 

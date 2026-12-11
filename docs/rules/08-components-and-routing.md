@@ -116,7 +116,9 @@ which `useDataView` and `useTabState` both read, cannot run during static preren
 Setting it once beats wrapping every list page in its own `<Suspense>`.
 
 **Tab state persists to the URL.** Use `useTabState` when the component owns its tabs, or
-`useZustandTabSync` when a store already holds `activeTab`. Do not hand-roll `?tab=`.
+`useZustandTabSync` when a store already holds `activeTab`. Do not hand-roll `?tab=`. Both
+write with `window.history.replaceState`, so a tab switch does not render the page on the
+server again.
 
 **Nav grouping.** A `group` on a nav item becomes a sidebar section heading. Past about
 eight modules a flat list stops being scannable.

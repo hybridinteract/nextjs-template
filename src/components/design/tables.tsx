@@ -206,7 +206,7 @@ export function DesignTables() {
         filters={FILTERS}
         sortOptions={SORTS}
         searchPlaceholder="Search orders or customers…"
-        entityName="orders"
+        entityName={{ one: "order", many: "orders" }}
         bulk={{
           customActions: [
             {
