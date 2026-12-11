@@ -1,6 +1,8 @@
 "use client";
 
 import { Children, cloneElement, isValidElement, useId } from "react";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +27,7 @@ export function Field({
   hint,
   htmlFor,
   className,
+  onAdd,
   children,
 }: {
   label: string;
@@ -36,6 +39,12 @@ export function Field({
   /** Set this when the field holds more than one element. */
   htmlFor?: string;
   className?: string;
+  /**
+   * Shows "+ Add" at the right of the label, for a dropdown fed by a Settings
+   * list: it opens that list's add form on top. Leave it out for someone who
+   * may not add to the list.
+   */
+  onAdd?: () => void;
   children: React.ReactNode;
 }) {
   const generatedId = useId();
@@ -65,10 +74,20 @@ export function Field({
 
   return (
     <div className={cn("space-y-1.5", className)}>
-      <Label htmlFor={controlId} className="text-xs">
-        {label}
-        {required && <span className="text-destructive"> *</span>}
-      </Label>
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor={controlId} className="text-xs">
+          {label}
+          {required && <span className="text-destructive"> *</span>}
+        </Label>
+        {onAdd && (
+          // The words "new <label>" are for a screen reader. Not an aria-label: that would
+          // make the button a second match for the field's own label.
+          <Button type="button" variant="link" size="xs" className="h-auto p-0" onClick={onAdd}>
+            <Plus className="size-3.5" />
+            Add<span className="sr-only"> new {label.toLowerCase()}</span>
+          </Button>
+        )}
+      </div>
       {control}
       {error ? (
         <p id={errorId} className="text-xs text-destructive">
@@ -104,5 +123,48 @@ export function DetailRow({
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
       <span className="text-right text-sm">{value || "—"}</span>
     </div>
+  );
+}
+
+/**
+ * One titled part of a long form, like "Customer" or "Payment" on an order. The
+ * heading names the section for a screen reader too. Lay the fields out inside:
+ * a grid of two or three columns, or a single field.
+ */
+export function FormSection({
+  id,
+  title,
+  aside,
+  children,
+}: {
+  /** The heading's id. Set it when another element points at the heading. */
+  id?: string;
+  title: string;
+  /** A short note at the right of the heading, like "If one was paid". */
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const generatedId = useId();
+  const headingId = id ?? generatedId;
+  return (
+    <section aria-labelledby={headingId} className="mb-5">
+      <div className="mb-2.5 flex items-baseline justify-between gap-3">
+        <h3 id={headingId} className="text-sm font-semibold text-foreground">
+          {title}
+        </h3>
+        {aside && <p className="text-small text-muted-foreground">{aside}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** A titled group of `DetailRow`s in a read-only view, like "Customer" on an order. */
+export function DetailSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="py-3 first:pt-0">
+      <h3 className="mb-1 text-sm font-semibold text-foreground">{title}</h3>
+      <div className="divide-y">{children}</div>
+    </section>
   );
 }

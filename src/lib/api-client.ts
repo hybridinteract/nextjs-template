@@ -122,7 +122,7 @@ class ApiClient {
         credentials: "include",
       })
         .then((r) => {
-          if (!r.ok) throw new Error("Refresh failed");
+          if (!r.ok) throw new AppError(r.status === 401 ? "Session expired" : "The server could not be reached", r.status);
         })
         .finally(() => {
           this.refreshPromise = null;
@@ -131,7 +131,11 @@ class ApiClient {
 
     try {
       await this.refreshPromise;
-    } catch {
+    } catch (error) {
+      // Only a refused refresh ends the session. A server that is down or
+      // restarting is not a reason to tell someone they were signed out.
+      const refused = error instanceof AppError && error.statusCode === 401;
+      if (!refused) throw new AppError("The server could not be reached", 503);
       this.onSessionExpired();
       throw new AppError("Session expired", 401);
     }

@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { AlertCircle, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { logger } from "@/lib/utilities";
+import { errorDigest, logger } from "@/lib/utilities";
 
 /**
  * Catches a crash in one dashboard page **without taking the shell with it**.
@@ -14,14 +14,15 @@ import { logger } from "@/lib/utilities";
  */
 export default function DashboardError({
   error,
-  reset,
+  retry,
 }: {
-  error: Error & { digest?: string };
-  reset: () => void;
+  error: unknown;
+  retry: () => void;
 }) {
+  const digest = errorDigest(error);
   useEffect(() => {
-    logger.error("Dashboard page error", error, { digest: error.digest });
-  }, [error]);
+    logger.error("Dashboard page error", error, { digest });
+  }, [error, digest]);
 
   return (
     <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6 text-center">
@@ -36,13 +37,13 @@ export default function DashboardError({
           The rest of the app is still working — pick another page from the menu, or
           try this one again.
         </p>
-        {error.digest && (
+        {digest && (
           <p className="pt-1 font-mono text-xs text-muted-foreground">
-            Reference: {error.digest}
+            Reference: {digest}
           </p>
         )}
       </div>
-      <Button onClick={reset} variant="outline" size="sm">
+      <Button onClick={() => retry()} variant="outline" size="sm">
         <RotateCw className="size-4" />
         Try again
       </Button>

@@ -33,17 +33,24 @@ export interface ListResult<T> {
 }
 
 // ── Nav item types ─────────────────────────────────────────────────────────────
+/** A count that waits on someone ("waiting", turmeric), or that work at zero ("done", a green tick). */
+export type NavBadgeTone = "waiting" | "done";
+
 export interface NavItem {
   name: string;
   href: string;
   icon?: React.ComponentType<{ className?: string }>;
+  /** A count beside the item. Leave `badgeTone` out for a plain grey number. */
   badge?: string | number;
+  badgeTone?: NavBadgeTone;
   /**
    * Section heading this item sits under in the sidebar. Items with no group are
    * rendered first, ungrouped. Once an app passes about eight modules a flat list
    * stops being scannable — this is what keeps it navigable.
    */
   group?: string;
+  /** The one-word label the phone's tab bar has room for. Needed by every item in PHONE_TAB_HREFS. */
+  short?: string;
   subItems?: NavItem[];
 }
 

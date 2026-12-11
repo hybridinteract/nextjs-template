@@ -10,7 +10,11 @@ file; go there before changing behaviour, not just before reading it.
 
 Stack: Next.js 16 (App Router, RSC) · React 19 · TypeScript (strict) · TanStack Query v5 ·
 Zustand · Tailwind v4 (CSS-var tokens) · shadcn/Radix · react-hook-form + zod · sonner ·
-framer-motion · lucide-react · big.js. Path alias `@/*` → `src/*`.
+Motion (`motion/react`) · lucide-react · big.js. Path alias `@/*` → `src/*`.
+
+`AGENTS.md` is written by `next dev` on every start. Commit it as it is. It points to the
+Next.js docs bundled in `node_modules/next/dist/docs/`, which match the installed version:
+read those before relying on what you remember of the Next.js API.
 
 **Before claiming done, all four must pass:**
 
@@ -81,6 +85,8 @@ folders stay flat, so URLs and permission strings do not change.
 - It is **stateless and same-origin**: the Next proxy injects auth from httpOnly cookies and
   handles 401→refresh→retry. Do not add tokens, `Authorization` headers, or a second http
   client (no axios).
+- Session cookies are written only in `src/lib/auth/session-cookies.ts`. Every renewal sets
+  **both** new tokens: the backend retires a refresh token once it is used.
 - Errors surface as `AppError` (`@/types`) with `.statusCode`/`.message`. FastAPI 422s are
   pre-flattened to readable strings.
 - Array params are **repeated** (`?ids=a&ids=b`), never comma-joined.
@@ -149,7 +155,10 @@ const { data, isLoading, isPending, error, refetch } = useOrders(dv.apiParams);
 ```
 
 - State is **URL-synced** (shareable, back/forward aware); `namespace` prevents collisions
-  when a page has two tables. Backend does the actual search/sort/paginate.
+  when a page has two tables. Backend does the actual search/sort/paginate. The URL is
+  written with `history.replaceState`, so a page's server component sees it only on a
+  full load. Read list state in the client view.
+- `entityName={{ one: "order", many: "orders" }}`, both forms, so one row reads "1 order".
 - **Pass `isPending`, `error` and `onRetry` — all three.** Without them a failed list renders
   as an empty table ("there is no data"), and a slow one flashes the empty state.
 - Filter types: `select`, `multiselect`, `reference`, `daterange`, `numberrange`, `boolean`.
@@ -157,6 +166,9 @@ const { data, isLoading, isPending, error, refetch } = useOrders(dv.apiParams);
   or `apiParams` sends the joined string. A multi-select or reference filter needs a backend
   param that takes a list. Past four filters the Filters button opens a panel that applies in
   one write. Applied filters show as removable pills.
+- Columns: `freeze: true` keeps a column at the left edge, `hideable: false` keeps it on
+  screen. Everyone can hide, show and pin columns from the Columns button, saved per table
+  in their browser. Give the name column both.
 - `useSearchParams` needs dynamic rendering — already handled by
   `app/(dashboard)/dashboard/layout.tsx` exporting `dynamic = "force-dynamic"`.
 
@@ -165,7 +177,7 @@ const { data, isLoading, isPending, error, refetch } = useOrders(dv.apiParams);
 → [`docs/rules/08-components-and-routing.md`](docs/rules/08-components-and-routing.md)
 
 - `page.tsx` is a **Server Component**: `export const metadata`, render `<PageLayout>` with
-  title/description/icon, mount the client view. No data fetching, no hooks.
+  a title and description (no icon), mount the client view. No data fetching, no hooks.
 - `<XView>` carries `"use client"` and owns interaction state. Add `"use client"` **only**
   where hooks or interactivity are needed.
 - Detail/create/edit use the shared **`<Modal>`** (`@/components/ui/modal`): side panel on
@@ -185,6 +197,11 @@ palette with no extra work. It is also the only place to switch between light an
 owns `dashboardNavItems` (each with `permission`/`permissions` and a `group` label that sets
 the sidebar section) and the `ROUTES` constants. Import route strings from `ROUTES`; never
 inline `/dashboard/orders`.
+
+**Areas.** A part of the app with many pages (Settings, Accounting) gets its own side menu:
+a `MenuArea` in `app/(dashboard)/areas.ts`, listed in `MENU_AREAS`, and a `layout.tsx`
+rendering `<SectionFrame>`. Copy `/dashboard/design`, which is built this way.
+`startdomain <Name> --area <slot>` builds a module inside one.
 
 **Provider stack.** `app/layout.tsx` holds fonts, metadata and `ThemeProvider`, nothing else.
 `(auth)` and `(dashboard)` each mount `<AppProviders>`: `QueryProvider` → `<Toaster>` →
@@ -214,6 +231,9 @@ already holds `activeTab`. Don't hand-roll `?tab=`.
 
 - New forms use **react-hook-form + zod**. `formToPayload(values)` produces the snake_case
   payload (trims, maps `""` → `undefined`).
+- `useForm({ resolver: zodResolver(schema) })` with **no type argument**: the types come from
+  the schema. A component that receives the form types it
+  `UseFormReturn<z.input<typeof schema>, unknown, z.output<typeof schema>>`.
 - **A modal holding typed input must pass `<Modal isDirty>`** or one stray Escape wipes it —
   and dirtiness compares against *the state the form opened with*, never against empty.
 - **It must also clear that state**, via `useResetOnOpen(isOpen, reset)` (`@/lib/forms`), a
@@ -249,7 +269,8 @@ already holds `activeTab`. Don't hand-roll `?tab=`.
 - **Every shared part is on `/dashboard/design`** (`src/components/design/`). Copy from
   there. A new part goes on it in the same change. The `build-ui` skill in `.claude/skills/`
   says the same, for Claude.
-- **Rebrand by editing the token values in `:root` and `.dark`.** Nothing else.
+- **Rebrand by changing the values, never the token names**: the `BRAND` lines in
+  `:root` and `.dark`, the three fonts, the logo. The full list is `docs/REBRAND.md`.
 
 ## 11. TypeScript
 
@@ -319,11 +340,15 @@ already holds `activeTab`. Don't hand-roll `?tab=`.
 
 - Four boundaries, four blast radii: `app/(dashboard)/dashboard/error.tsx` (keeps the shell),
   `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx`. **Don't delete any of them.**
+- "Try again" calls `retry()`, not `reset()`: only `retry()` fetches the server data again.
+  `error` is `unknown`; read its digest with `errorDigest(error)` (`@/lib/utilities`).
 - Narrow with `err instanceof AppError`, never a string match on the message.
 - Log through `logger` (`@/lib/utilities`), never a bare `console.error`.
 - **Never navigate because a request failed.** A failed refresh raises the session flag and
   `<SessionExpiredDialog>` asks — a redirect from the api-client silently throws away
   whatever the user had half-typed.
+- Only a 401 from refresh, or a 401/403 from `/me`, means the session ended. A server that can't be reached is a 503 `AppError`
+  and `<ServerUnreachable>`, never the session dialog.
 
 ## 16. Testing
 
@@ -361,12 +386,32 @@ navigation, jsdom cannot see it and it belongs in Playwright.**
 - Offline **writes** need a queue and conflict handling. That is an architecture, not a
   plugin.
 
+## 18. Design system
+
+→ [`docs/rules/18-design-system.md`](docs/rules/18-design-system.md)
+
+- Sizes by job: `text-title`, `text-section`, `text-kpi`, `text-small`, `text-label`,
+  `text-micro` and the rest. Shadows by job: `shadow-card`, `shadow-pop`. Four durations
+  (100/160/220/320) and two easings (`ease-standard`, `ease-spring`). Motion code takes them
+  from `@/lib/motion`.
+- `font-display` (Bricolage Grotesque) for headings and big numbers only. Never in a table, a
+  form, a label or a button. Sentence case everywhere, no capital-letter labels.
+- One strong colour per screen. `brand-accent` is text only. `bg-brand` is the sign-in panel
+  and at most one lead tile. `destructive` is for real problems, "Cancelled" is `neutral`.
+- Use the part, never a restyled `div`: `StatsCard`, `SectionCard`, `EmptyState`,
+  `PersonCell`, `IdText`, `Meter`, `Sparkline`, `HelpTip`. A "New …" flow is
+  `<Modal placement="center" kicker description>`.
+- A new text size, shadow or animation goes in `globals.css` **and** `cn()`'s list in
+  `src/lib/utils.ts`, or `cn()` drops the class beside it.
+- Shared parts carry no project's words: no client, place or trade in `components/ui`,
+  `layout` or `shared`. `src/components/brand-free.test.ts` checks.
+
 ---
 
 ## Anti-patterns — an index
 
 Each section above states its own don'ts. By topic: data flow §1–§4 · writes and toasts §5 ·
-permissions §6, §13 · lists §7 · components and modals §8–§9 · colour §10 · types §11 · dates
+permissions §6, §13 · lists §7 · components and modals §8–§9 · colour and look §10, §18 · types §11 · dates
 and money §12 · downloads §14 · failures §15 · tests §16 · offline §17.
 
 ## New-feature checklist

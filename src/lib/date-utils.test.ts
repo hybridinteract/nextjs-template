@@ -153,7 +153,10 @@ test("nothing in, empty string out", () => {
 // between "hours" and "days" is not cosmetic: a deadline 25 hours away must not
 // report as urgent, and one 23 hours away must.
 
-const inFuture = (ms: number) => new Date(Date.now() + ms);
+// One second of slack. formatTimeLeft reads the clock again a moment after
+// this does, so a value exactly on a boundary ("30 minutes") could arrive as
+// 29 minutes 59 seconds and drop a unit. It failed that way once in a full run.
+const inFuture = (ms: number) => new Date(Date.now() + ms + 1000);
 const HOUR = 3_600_000;
 
 test("a deadline that has passed says so, rather than counting backwards", () => {

@@ -1,5 +1,8 @@
 "use client";
 
+// Imported directly rather than through the barrel: this file loads as little as it can.
+import { errorDigest } from "@/lib/utilities/error-digest";
+
 /**
  * The last resort: an error thrown by the root layout itself.
  *
@@ -10,11 +13,12 @@
  */
 export default function GlobalError({
   error,
-  reset,
+  retry,
 }: {
-  error: Error & { digest?: string };
-  reset: () => void;
+  error: unknown;
+  retry: () => void;
 }) {
+  const digest = errorDigest(error);
   return (
     <html lang="en">
       <body
@@ -24,8 +28,9 @@ export default function GlobalError({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#fff",
-          color: "#18181b",
+          // --background and --foreground in globals.css, which isn't loaded here. Change with them.
+          background: "#f4f6fa",
+          color: "#151a29",
           fontFamily:
             "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
         }}
@@ -34,25 +39,25 @@ export default function GlobalError({
           <h1 style={{ fontSize: "1.125rem", fontWeight: 600, margin: "0 0 0.5rem" }}>
             Something went wrong
           </h1>
-          <p style={{ fontSize: "0.875rem", color: "#71717a", margin: "0 0 1.25rem" }}>
+          <p style={{ fontSize: "0.875rem", color: "#606675", margin: "0 0 1.25rem" }}>
             The application failed to start. Reloading usually clears it.
           </p>
-          {error.digest && (
+          {digest && (
             <p
               style={{
                 fontSize: "0.75rem",
-                color: "#a1a1aa",
+                color: "#606675",
                 fontFamily: "ui-monospace, monospace",
                 margin: "0 0 1.25rem",
               }}
             >
-              Reference: {error.digest}
+              Reference: {digest}
             </p>
           )}
           <button
-            onClick={reset}
+            onClick={() => retry()}
             style={{
-              border: "1px solid #e4e4e7",
+              border: "1px solid #dcdfe8",
               background: "#fff",
               borderRadius: "0.5rem",
               padding: "0.5rem 1rem",

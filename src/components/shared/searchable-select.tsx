@@ -86,17 +86,20 @@ export function SearchableSelect({
     options.find((o) => o.value === value) ??
     (lastPicked && lastPicked.value === value ? lastPicked : undefined);
 
-  // Local filter when there's no server-side search callback.
+  // Local filter when there's no server-side search callback. The label only: the value
+  // is usually an id nobody sees, and "be" matched every option with "be" in its id.
   const filtered = React.useMemo(() => {
     if (onSearch) return options; // server handles filtering
     const q = query.trim().toLowerCase();
     if (!q) return options;
-    return options.filter(
-      (o) =>
-        o.label.toLowerCase().includes(q) ||
-        o.value.toLowerCase().includes(q),
-    );
+    return options.filter((o) => o.label.toLowerCase().includes(q));
   }, [options, query, onSearch]);
+
+  // The highlighted row, which Enter picks. Under server-side search the results land after
+  // the typing, so cmdk has nothing highlighted and Enter did nothing. Keep the first row
+  // highlighted whenever the one before is no longer in the list.
+  const [highlighted, setHighlighted] = React.useState("");
+  const activeValue = filtered.some((o) => o.value === highlighted) ? highlighted : (filtered[0]?.value ?? "");
 
   const select = (next: string) => {
     const picked = options.find((o) => o.value === next);
@@ -157,7 +160,7 @@ export function SearchableSelect({
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
-        <Command shouldFilter={false}>
+        <Command shouldFilter={false} value={activeValue} onValueChange={setHighlighted}>
           <CommandInput
             placeholder={searchPlaceholder}
             value={query}

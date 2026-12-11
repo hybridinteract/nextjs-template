@@ -44,13 +44,13 @@ function inClassStrings(pattern, message) {
 
 const SIZE_RULES = inClassStrings(
   MADE_UP_VALUE,
-  "No made-up values in a class name (text-[11px], rounded-[7px], shadow-[…], duration-[…]). Use Tailwind's scale: text-xs to text-3xl, rounded-md to rounded-3xl, shadow-sm to shadow-2xl, duration-150/200/300. A size you need everywhere is a token in globals.css. See docs/rules/10-styling.md.",
+  "No made-up values in a class name (text-[11px], rounded-[7px], shadow-[…], duration-[…]). Use the named scale: text-micro/label/small/section/title/kpi/display, rounded-md/lg/xl, shadow-card/pop, duration-100/160/220/320. A size you need everywhere is a token in globals.css. See docs/rules/18-design-system.md.",
 );
 
 const COLOUR_RULES = [
   ...inClassStrings(
     MADE_UP_COLOUR,
-    "No hand-picked colours in a class name (bg-[#1F6F5F]). Use a token: bg-primary, text-success, bg-muted… A missing colour is a new token in globals.css, set for both themes.",
+    "No hand-picked colours in a class name (bg-[#1F6F5F]). Use a token: bg-primary, text-success, bg-waiting… A missing colour is a new token in globals.css, set for both themes.",
   ),
   ...inClassStrings(
     RAW_PALETTE,
@@ -99,8 +99,8 @@ const FOREIGN_UI_PATTERNS = [
 ];
 const ONLY_IN_UI = [
   { name: "radix-ui", message: "Radix is reached only through components/ui. Use the part there, or add one to components/ui first." },
-  { name: "next/font/google", message: "Fonts are loaded once, in src/app/layout.tsx." },
-  { name: "next/font/local", message: "Fonts are loaded once, in src/app/layout.tsx." },
+  { name: "next/font/google", message: "Fonts are loaded once, in src/app/layout.tsx: a sans, a display and a mono face. There is no fourth." },
+  { name: "next/font/local", message: "Fonts are loaded once, in src/app/layout.tsx: a sans, a display and a mono face. There is no fourth." },
 ];
 
 // Where the part and size rules do not apply. The parts themselves are built

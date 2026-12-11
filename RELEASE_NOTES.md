@@ -11,6 +11,152 @@ Follow [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`
 
 ---
 
+## [1.0.0] — 2026-12-11
+
+The template gets a full design system, and the three shared parts every project was building
+again: a table with frozen and hidden columns, a modal that keeps the keyboard inside it, and
+a side menu for parts of the app with many pages. The system came from Herbally IP, the
+cleanest of the projects built on the template. The colours and fonts are new and belong to
+no client: a cool porcelain page, an indigo primary, a teal second colour, Bricolage
+Grotesque headings and Geist text. A new project changes them with `docs/REBRAND.md`.
+
+**Breaking, for a project merging this.** Existing projects (Influen, Credon, Herbally IP)
+should not merge the new look: each has its own, and `globals.css` and every UI part would
+conflict. Take fixes one by one instead. What changes for code built on 0.4.0:
+
+- `globals.css` is replaced. Old Tailwind sizes still work, but the parts use the new named
+  sizes, shadows and colours.
+- `PageLayout` and `PageHeader` have no `icon` prop. Remove it from each page.
+- `<Modal>` wraps its body and footer in one `<form>` (`asForm`, on by default), so Enter
+  presses the footer button marked `type="submit"`. A modal whose body holds its own
+  `<form>` must pass `asForm={false}`: forms can't nest.
+- `DashboardShell` takes `navItems`, `areaPages`, `tabHrefs` and `picker`.
+- Every DataView column with a header can be hidden from the new Columns button. Pass
+  `hideable: false` on a column that must stay.
+- Sign out asks "Sign out?" first.
+
+### Added
+
+- **The design system** (rule 18, `docs/rules/18-design-system.md`). Sizes named by job
+  (`text-title`, `text-kpi`, `text-small`, `text-label` and the rest), shadows by job, four
+  durations and two easings in CSS and `src/lib/motion.ts`, glass for what floats, a blurred
+  veil behind dialogs, a page transition, and a slow marbled wash in the sidebar. Every text
+  colour passes 4.5:1 in both themes.
+- **Shared parts:** `SectionCard`, `EmptyState`, `PersonCell`, `IdText`, `Meter`,
+  `Sparkline`, `HelpTip`, `SearchableSelect`, a restyled `StatsCard`, `Accordion`, and
+  `FormSection` and `DetailSection` in the form fields.
+- **The shell:** a glass sidebar that folds, a phone top bar and tab bar, the user card with
+  a light and dark button, `BrandSeal` and `BrandMark` with names from `src/lib/brand.ts`,
+  and a two-panel sign-in page.
+- **Table columns.** DataView's Columns button hides, shows and pins columns. A pinned
+  column stays at the left edge while the table scrolls sideways, with the tick box beside
+  it. The choice is saved per table in the browser. `freeze` and `hideable` on a column set
+  the page's default. `e2e/columns.spec.ts`.
+- **The modal:** Tab stays inside the top panel, focus moves in when it opens, Enter
+  submits, a panel opened from a panel works, and `kicker` and `description` lines. The X
+  floats outside the panel: above the middle of a centred dialog or a phone's sheet, and
+  left of a side panel. `e2e/modal.spec.ts` has four new
+  tests.
+- **Areas with a side menu** (`SectionFrame`, rule 08). A part of the app with many pages
+  lists them in a side menu that folds and remembers it, turns into a "pick a page" sheet on
+  a phone, hides pages you can't open, and puts them in ⌘K. The design page is built as one,
+  so there is always one to copy. `node ncube.js startdomain Invoice --area accounting`
+  builds a module inside an area.
+- `docs/REBRAND.md`: every place the brand lives.
+- `src/components/brand-free.test.ts` fails if a project's trade or brand words reach the
+  shared code.
+- The design page shows every shared part, on four pages: Foundations, Controls, Content,
+  and Tables, a working list where you can try search, filters, paging, picking rows, and
+  hiding and pinning columns. Under `npm run dev` it is in the sidebar, in a "Developer"
+  group, as in Herbally IP. A build leaves it out of the menu.
+
+### Changed
+
+- The app's name is read from `src/lib/brand.ts` everywhere, the manifest included.
+- The placeholder app icons, the browser bar colours and the crash page use the new palette.
+- `onGreen` in the menu code is `onPrimary`.
+- The TanStack Query devtools button is gone, and so is `@tanstack/react-query-devtools`.
+  It sat over the page in development, on top of the tab bar and the wash.
+- Rules 07, 08 and 10 and `CLAUDE.md` describe the new parts. Rule 10 no longer says there
+  are no motion tokens or named sizes.
+- **Sign-in needs `expires_in` in the backend's token reply**, and fails loudly without it.
+  The access cookie now lives as long as the token does. Phoenix, Influen and Herbally IP
+  all send it. The mock sends 7200.
+- **`entityName` on `<DataView>` takes `{ one, many }`**, not a string, so one row reads
+  "1 order", not "1 orders". A project passing a string gets a type error. The generator
+  writes the new form.
+- The browser tests start their mock on port 8797, not 8787. A `npm run dev:mock` left
+  running from before a mock change was being reused, so the suite tested old replies.
+
+### Fixed
+
+- Escape in a panel opened from another panel closed both. Only the top one closes now.
+  Herbally IP has this bug.
+- `ncube remove dark-mode` takes out the new light and dark button too, and
+  `ncube remove permissions` leaves the side menu working, with every page shown.
+- A reload after 2 hours idle no longer signs you out. The proxy renews the session from
+  the refresh cookie first. Taken from Herbally IP.
+- `/api/auth/me` keeps the new refresh token after renewing. It used to save only the access
+  token, so the next renewal sent a retired refresh token and signed you out.
+- Signing in goes back to the page you came from, query string included. It always went to
+  the dashboard. `safeRedirect` refuses a link to another site.
+- A server that can't be reached shows "Can't reach the server" with a Try again button. It
+  used to leave an empty dashboard, or say your session had ended.
+- A list on a page past the end, as a bulk delete leaves the last page, steps back to the
+  last page with rows. It said "nothing here yet", with no Previous button.
+- A trailing space in a list search, as a phone keyboard adds, no longer finds nothing.
+- Searching, sorting, paging and switching tabs no longer render the page on the server
+  again. `useDataView` and `useTabState` use `history.replaceState`, not `router.replace`.
+
+---
+
+## [0.4.0] — 2026-12-11
+
+Every package brought to December 2026, as Credon did in its PR #2 (issue #3 here). Five
+major upgrades, and the code changes they need. `npm audit` is clean.
+
+**Breaking:** Node 26 or later. `framer-motion` is now `motion`, zod 3 is now zod 4, and
+`vitest.config.ts` is now `vitest.config.mts`. A project merging this needs the code changes
+below in its own files too.
+
+### Changed
+
+- Minor upgrades: Next.js and `eslint-config-next` 16.5.1, React 19.3, TanStack Query 5.108,
+  Zustand 5.1, Tailwind 4.3, radix-ui 1.8, react-hook-form 7.92, Playwright 1.65.
+- Major upgrades:
+  - `framer-motion` is replaced by its successor `motion` 15, imported from `motion/react`.
+    Same API, so only the imports changed (`modal.tsx`, `bulk-action-bar.tsx`).
+  - zod 4.6 with `@hookform/resolvers` 7. Emails use `z.email()`.
+  - `tailwind-merge` 3, which knows Tailwind 4's class names. `cn()` needed no change.
+  - lucide-react 1. Icons are hidden from screen readers by default, so an icon-only button
+    needs its own `aria-label`.
+  - Vitest 5 with jest-dom 8 and jsdom 31.
+  - TypeScript 6.0, held below 6.1 because typescript-eslint and `eslint-config-next` require
+    it. ESLint stays on 9 until the plugins `eslint-config-next` bundles support 10.
+- `useForm` takes its types from the resolver, with no type argument: in the login form, the
+  `ncube` generator and rule 09. The form fields component `ncube` writes types the form with
+  the schema's input and output apart, so a schema that transforms still type-checks.
+- The three error boundaries call `retry()` (Next 16.3), which fetches the server data again,
+  instead of `reset()`, which only re-renders. `error` is typed `unknown` and read through
+  `errorDigest()` (`@/lib/utilities`), so a thrown non-`Error` cannot crash the boundary.
+- `vitest.config.mts` uses Vite's own `resolve.tsconfigPaths`, and `vite-tsconfig-paths` is
+  gone. `tsconfig.json` type-checks `*.mts`.
+- Node 26 (the active LTS): `.nvmrc`, `engines`, `@types/node` 26, and CI reads `.nvmrc`.
+- CI uses `actions/checkout` and `actions/setup-node` v7 with a read-only token.
+- `--turbopack` is gone from `dev` and `dev:mock` (the default since Next 16), and so is
+  `optimizePackageImports: ["lucide-react"]` (Next does it already).
+- `AGENTS.md` is committed. `next dev` writes it on every start.
+- `@types/big.js` moved to `devDependencies`.
+
+### Fixed
+
+- Sign-in trims the email before checking it, and so does `updateProfileSchema`. A pasted
+  `" name@example.com "` was refused as an invalid address.
+- The sidebar's collapse button and the mobile menu button had no name for screen readers.
+  They now have an `aria-label`.
+
+---
+
 ## [0.3.0] — 2026-09-30
 
 What Influen and Herbally IP learned after they were built from 0.2.0. Their bug fixes,

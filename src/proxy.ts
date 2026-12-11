@@ -1,4 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/utilities/logger";
+import {
+  ACCESS_COOKIE,
+  REFRESH_COOKIE,
+  clearSessionCookies,
+  renewSession,
+  setSessionCookies,
+  type SessionTokens,
+} from "@/lib/auth/session-cookies";
 
 // Routes that require authentication
 const PROTECTED_PREFIXES = ["/dashboard", "/settings", "/profile"];
@@ -29,9 +38,48 @@ const SPOOFABLE_HOP_HEADERS = [
   "forwarded",
 ];
 
-export function proxy(request: NextRequest) {
+function signInRedirect(request: NextRequest): NextResponse {
+  const loginUrl = new URL("/login", request.url);
+  // The query too, so a filtered list comes back filtered. safeRedirect on the
+  // sign-in page checks the whole thing stays inside this app.
   const { pathname, search } = request.nextUrl;
-  const accessToken = request.cookies.get("access_token")?.value;
+  loginUrl.searchParams.set("redirect", `${pathname}${search}`);
+  return NextResponse.redirect(loginUrl);
+}
+
+/**
+ * A page load with no access cookie but a refresh token: renew here, before
+ * the page renders. The access cookie lasts as long as its token (2 hours on
+ * the backend template) and the refresh token 7 days, so without this a reload
+ * after a long break asked for the password again, and the page's first
+ * requests would race each other to spend the same refresh token.
+ */
+async function renewOrSignIn(request: NextRequest, refreshToken: string): Promise<NextResponse> {
+  let tokens: SessionTokens | null;
+  try {
+    tokens = await renewSession(refreshToken);
+  } catch (error) {
+    // Backend unreachable. Keep the refresh token to try again once it is back.
+    logger.error("proxy: could not renew the session", error);
+    return signInRedirect(request);
+  }
+
+  if (!tokens) {
+    // The backend refused the refresh token, so drop it.
+    const redirect = signInRedirect(request);
+    clearSessionCookies(redirect.cookies);
+    return redirect;
+  }
+
+  const response = NextResponse.next();
+  setSessionCookies(response.cookies, tokens);
+  return response;
+}
+
+export async function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
+  const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
 
   // ── API proxy: attach the token and forward to the backend ────────────────
   if (pathname.startsWith("/api/v1/")) {
@@ -53,9 +101,7 @@ export function proxy(request: NextRequest) {
     pathname.startsWith(prefix),
   );
   if (isProtected && !accessToken) {
-    const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(loginUrl);
+    return refreshToken ? renewOrSignIn(request, refreshToken) : signInRedirect(request);
   }
 
   // ── Auth route guard: redirect logged-in users away from login page ───────

@@ -11,11 +11,13 @@ export interface DataPaginationProps {
 }
 
 export function DataPagination({ page, pageSize, total, onPageChange }: DataPaginationProps) {
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  // A page past the end still counts, so Previous is there to go back if the
+  // automatic step back in DataView has not happened yet.
+  const pageCount = Math.max(1, Math.ceil(total / pageSize), page + 1);
   if (pageCount <= 1) return null;
 
   return (
-    <div className="flex items-center justify-between text-[13px] sm:text-xs text-muted-foreground">
+    <div className="flex items-center justify-between text-small text-muted-foreground">
       <span>{total} total</span>
       <div className="flex items-center gap-2">
         <Button

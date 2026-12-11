@@ -14,7 +14,9 @@ import { defineConfig, devices } from "@playwright/test";
  * a suite nobody runs.
  */
 const PORT = 3210;
-const MOCK_API_PORT = 8787;
+// Not 8787: that is `npm run dev:mock`'s port. Sharing it made the suite reuse a
+// dev mock left running from before a mock change, and fail on the old replies.
+const MOCK_API_PORT = 8797;
 
 export default defineConfig({
   testDir: "./e2e",

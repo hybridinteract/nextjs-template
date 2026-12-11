@@ -89,7 +89,7 @@ from the page down to the client. Details: [`rules/01`](rules/01-module-anatomy.
 A user opens the orders page and types "acme" into the search box.
 
 **1. The URL changes.** `useDataView` debounces the keystrokes and writes
-`?orders.q=acme` with `router.replace`. The URL is the state — not a `useState` beside it.
+`?orders.q=acme` with `window.history.replaceState`, so the page is not rendered on the server again. The URL is the state — not a `useState` beside it.
 Back, Forward, refresh and a shared link all work for free.
 
 **2. The hook re-runs.** `dv.apiParams` derives from the URL — `{ skip, limit, search,

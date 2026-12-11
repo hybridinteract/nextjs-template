@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
-
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME ?? "My App";
+import { APP_NAME } from "@/lib/brand";
 
 /**
  * The web app manifest — what makes the app installable.
@@ -25,8 +24,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait-primary",
-    background_color: "#ffffff",
-    theme_color: "#ffffff",
+    background_color: "#f4f6fa",
+    theme_color: "#f4f6fa",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

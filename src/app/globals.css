@@ -3,7 +3,33 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Inside the sidebar rail when it shows icons only: folded by hand on a laptop,
+   or always on a tablet. The phone's slide-in menu is not the rail, so it never
+   folds. Use it as `sidebar-folded:hidden`. See components/layout/. */
+@custom-variant sidebar-folded {
+  &:where([data-sidebar="rail"][data-collapsed="true"] *) {
+    @slot;
+  }
+  @media (width < 64rem) {
+    &:where([data-sidebar="rail"] *) {
+      @slot;
+    }
+  }
+}
+
+/* The design system. Read docs/rules/18-design-system.md before changing a
+   value here, and check /dashboard/design in both themes after.
+
+   The system came from Herbally IP (Dec 2026). The colours are the template's
+   own: a cool porcelain page, an indigo primary and a teal second colour. A new
+   project changes the colour values in `:root` and `.dark` below, the fonts in
+   app/layout.tsx, and the rest of the list in docs/REBRAND.md. Nothing else. */
+
 @theme inline {
+  --font-sans: var(--font-sans-face), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, monospace;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -23,6 +49,17 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-info: var(--info);
+  --color-upcoming: var(--upcoming);
+  --color-waiting: var(--waiting);
+  --color-waiting-foreground: var(--waiting-foreground);
+  --color-brand-accent: var(--brand-accent);
+  --color-on-brand: var(--on-brand);
+  --color-on-brand-muted: var(--on-brand-muted);
+  --color-brand-ring: var(--brand-ring);
+  --color-identity-1: var(--identity-1);
+  --color-identity-2: var(--identity-2);
+  --color-identity-3: var(--identity-3);
+  --color-identity-4: var(--identity-4);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -35,6 +72,14 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 6px);
+  --radius-3xl: calc(var(--radius) + 14px);
+  --shadow-card: var(--card-shadow);
+  --shadow-lift: var(--lift-shadow);
+  --shadow-pop: var(--pop-shadow);
+  --shadow-quiet: var(--quiet-shadow);
+  --shadow-button: var(--button-shadow);
+  --shadow-pill: var(--pill-shadow);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -43,6 +88,463 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* ── Type scale and motion ─────────────────────────────────────────────────── */
+/* Named by job, not by size. Tailwind's own text-xs, text-sm and text-base still
+   work and are used inside components/ui. Everything else picks a job below.
+   A new size goes in `cn()`'s list in src/lib/utils.ts too, or `cn()` drops the
+   colour beside it. src/lib/utils.test.ts fails if you forget. */
+@theme {
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1rem;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1rem;
+  --text-label--font-weight: 500;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.125rem;
+  --text-section: 1.0625rem;
+  --text-section--line-height: 1.375rem;
+  --text-section--font-weight: 600;
+  --text-title: 2rem;
+  --text-title--line-height: 2.25rem;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 620;
+  --text-kpi: 2rem;
+  --text-kpi--line-height: 2.25rem;
+  --text-kpi--letter-spacing: -0.02em;
+  --text-kpi--font-weight: 600;
+  --text-display: 2rem;
+  --text-display--line-height: 2.375rem;
+  --text-display--letter-spacing: -0.015em;
+  --text-display--font-weight: 600;
+  /* The two biggest sizes grow with the screen: 34 to 54px for the one
+     headline a screen leads with (the dashboard greeting, the sign-in's
+     "Welcome back."), 60 to 80px for the line on the sign-in's brand panel. */
+  --text-greeting: clamp(2.125rem, 1.2rem + 2.4vw, 3.375rem);
+  --text-greeting--line-height: 1.04;
+  --text-greeting--letter-spacing: -0.03em;
+  --text-greeting--font-weight: 640;
+  --text-hero: clamp(3.75rem, 2.6rem + 3vw, 5rem);
+  --text-hero--line-height: 0.95;
+  --text-hero--letter-spacing: -0.04em;
+  --text-hero--font-weight: 620;
+  /* IDs sit inside running text, so they size relative to it. */
+  --text-id: 0.92em;
+
+  /* Two easings. `standard` for nearly everything. `spring` overshoots a
+     little, for what you press or what lands: a button springing back, a count
+     popping. Durations are four numbers used as duration-100 (press, hover),
+     duration-160 (small things), duration-220 (cards, a tab's content) and
+     duration-320 (large panels, a page arriving). src/lib/motion mirrors them. */
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.3, 1.2, 0.45, 1);
+  /* A long, soft landing with no overshoot. Only for signing in, where the
+     sign-in hands over to the console. Nothing inside the console uses it. */
+  --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-rise: rise 220ms var(--ease-standard) both;
+  /* The console's page change (dashboard/template.tsx): the new page rises in
+     while a picture of the old one fades out on top of it. Plain `ease-out`,
+     not `ease-standard`: on that curve a page was two-thirds visible 70ms in,
+     which read as a cut. This one shows about a third at 70ms and settles
+     over the full 320ms. */
+  --animate-page-in: rise 320ms ease-out both;
+  --animate-page-out: fade-out 160ms linear both;
+  --animate-pop: pop 320ms var(--ease-standard);
+  --animate-fade: fade 320ms var(--ease-standard) both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  @keyframes pop {
+    40% {
+      transform: scale(1.15);
+    }
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+}
+
+/* Children fade in 30ms apart. Only the first eight wait. The rest arrive with
+   the eighth, so a long list never makes anyone wait for it. */
+@utility stagger {
+  & > * {
+    animation: var(--animate-rise);
+  }
+  & > :nth-child(2) { animation-delay: 30ms; }
+  & > :nth-child(3) { animation-delay: 60ms; }
+  & > :nth-child(4) { animation-delay: 90ms; }
+  & > :nth-child(5) { animation-delay: 120ms; }
+  & > :nth-child(6) { animation-delay: 150ms; }
+  & > :nth-child(7) { animation-delay: 180ms; }
+  & > :nth-child(n + 8) { animation-delay: 210ms; }
+}
+
+/* The old page fading out as the new one rises in. React's <ViewTransition>
+   (dashboard/template.tsx, and section-frame.tsx between sections) hands the
+   browser a picture of the old page with the class `page-out`. The browser
+   draws it on a layer above everything for 160ms.
+   - The new page under it is live, not a picture, so a click on it or the
+     menu works at once. The root takes no part either, so the browser doesn't
+     photograph the whole screen on every change. React would hide that
+     picture anyway.
+   - What floats over the page (the phone's top bar and tab bar, the toasts)
+     has its own name, so it stays above the picture and keeps its glass. It
+     ignores taps for those 160ms.
+   - A menu or dialog closing as you leave can't be lifted the same way, so
+     then the old page goes at once, as before. Its picture would hide the
+     menu for 160ms and then show it again, still closing. */
+:root {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page-out) {
+  animation: var(--animate-page-out);
+}
+:root:has([role="dialog"], [role="menu"])::view-transition-old(.page-out) {
+  display: none;
+}
+::view-transition-group(phone-top-bar),
+::view-transition-group(phone-tab-bar),
+::view-transition-group(toasts) {
+  z-index: 1;
+  animation: none;
+}
+::view-transition-old(phone-top-bar),
+::view-transition-old(phone-tab-bar),
+::view-transition-old(toasts) {
+  display: none;
+}
+::view-transition-new(phone-top-bar),
+::view-transition-new(phone-tab-bar),
+::view-transition-new(toasts) {
+  animation: none;
+}
+
+/* Signing in. The sign-in fades out and grows a touch, as if you walk through
+   it, while the console fades in and settles from a touch smaller under it.
+   Both are pictures for those moments ((auth)/layout.tsx and
+   (dashboard)/layout.tsx). The new phone bars have no old picture to stay
+   above, so on this change they fade in with the console (`:only-child`)
+   instead of showing at once. */
+::view-transition-old(.sign-in-out) {
+  animation: sign-in-out 360ms var(--ease-standard) both;
+}
+::view-transition-new(.console-in),
+::view-transition-new(phone-top-bar):only-child,
+::view-transition-new(phone-tab-bar):only-child {
+  animation: console-in 480ms var(--ease-calm) 80ms both;
+}
+@keyframes sign-in-out {
+  to {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+@keyframes console-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+/* Frosted glass, for what floats over the page: the sidebar, the phone's top
+   bar and tab bar, the toast. It needs colour behind it, which is what the
+   page glow in components/layout is for. Without it glass just looks grey.
+   What sits behind a dialog is `veil`, below, not glass. */
+@utility glass {
+  border-color: var(--glass-edge);
+  background: var(--glass-sheen), var(--glass);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+}
+
+/* The main menu tucked behind a side menu (dashboard-shell.tsx). Beside the
+   side menu it fades out just before the side menu's edge, and is cut off
+   there, so it never covers the side menu. Below a short side menu nothing is
+   beside it, so it shows whole there. --tuck-height is the side menu's height,
+   set from JavaScript.
+
+   The cut follows the side menu's round top and bottom corners, so no
+   square notch shows behind either. The points along the curve are worked out for the
+   corner's shape: a circle, or the squircle Chrome draws (see "Smooth
+   iOS-style corners" below). Two numbers come from the layout:
+   - --tuck-edge: the side menu starts 84px right of this panel, and the panel
+     is drawn at 96% width (scale-x-96), so 84px on screen is 87.5px here.
+   - --tuck-round-x: the corner is as wide on screen as it is tall, so here it
+     is 1/0.96 of the radius across.
+
+   The mask draws it: the fade beside the side menu, which turns solid over
+   each corner's height so it follows the curves, and solid below. The
+   clip-path is the same shape with a hard edge. It is what decides where the
+   pointer finds the main menu, which a mask doesn't.
+
+   --tuck-edge is a registered length, so it can animate, and the cut and the
+   fade move with it. It starts past the panel's right side (260px, nothing
+   cut), so arriving in a side-menu area slides the main menu in behind the
+   side menu, and `rail-peek` slides it back out. That movement is what tells
+   you the menu went behind, not away. */
+@property --tuck-edge {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 260px;
+}
+
+@utility rail-peek {
+  --tuck-edge: 260px;
+}
+
+@utility rail-tucked {
+  --tuck-edge: 87.5px;
+  --tuck-round-x: calc(var(--radius-3xl) / 0.96);
+  clip-path: polygon(
+    0 0,
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 1.000) calc(var(--radius-3xl) * 0.000),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.805) calc(var(--radius-3xl) * 0.019),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.617) calc(var(--radius-3xl) * 0.076),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.444) calc(var(--radius-3xl) * 0.169),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.293) calc(var(--radius-3xl) * 0.293),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.169) calc(var(--radius-3xl) * 0.444),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.076) calc(var(--radius-3xl) * 0.617),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.019) calc(var(--radius-3xl) * 0.805),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.000) calc(var(--radius-3xl) * 1.000),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.000) calc(var(--tuck-height) - var(--radius-3xl) * 1.000),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.019) calc(var(--tuck-height) - var(--radius-3xl) * 0.805),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.076) calc(var(--tuck-height) - var(--radius-3xl) * 0.617),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.169) calc(var(--tuck-height) - var(--radius-3xl) * 0.444),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.293) calc(var(--tuck-height) - var(--radius-3xl) * 0.293),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.444) calc(var(--tuck-height) - var(--radius-3xl) * 0.169),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.617) calc(var(--tuck-height) - var(--radius-3xl) * 0.076),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 0.805) calc(var(--tuck-height) - var(--radius-3xl) * 0.019),
+    calc(var(--tuck-edge) + var(--tuck-round-x) * 1.000) calc(var(--tuck-height) - var(--radius-3xl) * 0.000),
+    100% var(--tuck-height),
+    100% 100%,
+    0 100%
+  );
+  mask-image:
+    linear-gradient(to right, black calc(var(--tuck-edge) - 20px), transparent var(--tuck-edge)),
+    linear-gradient(transparent calc(var(--tuck-height) - var(--radius-3xl)), black var(--tuck-height)),
+    linear-gradient(black, transparent var(--radius-3xl));
+  mask-size:
+    100% var(--tuck-height),
+    100% 100%,
+    100% 100%;
+  mask-repeat: no-repeat;
+
+  @supports (corner-shape: squircle) {
+    clip-path: polygon(
+      0 0,
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 1.000) calc(var(--radius-3xl) * 0.000),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.558) calc(var(--radius-3xl) * 0.010),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.381) calc(var(--radius-3xl) * 0.039),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.255) calc(var(--radius-3xl) * 0.088),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.159) calc(var(--radius-3xl) * 0.159),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.088) calc(var(--radius-3xl) * 0.255),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.039) calc(var(--radius-3xl) * 0.381),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.010) calc(var(--radius-3xl) * 0.558),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.000) calc(var(--radius-3xl) * 1.000),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.000) calc(var(--tuck-height) - var(--radius-3xl) * 1.000),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.010) calc(var(--tuck-height) - var(--radius-3xl) * 0.558),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.039) calc(var(--tuck-height) - var(--radius-3xl) * 0.381),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.088) calc(var(--tuck-height) - var(--radius-3xl) * 0.255),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.159) calc(var(--tuck-height) - var(--radius-3xl) * 0.159),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.255) calc(var(--tuck-height) - var(--radius-3xl) * 0.088),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.381) calc(var(--tuck-height) - var(--radius-3xl) * 0.039),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 0.558) calc(var(--tuck-height) - var(--radius-3xl) * 0.010),
+      calc(var(--tuck-edge) + var(--tuck-round-x) * 1.000) calc(var(--tuck-height) - var(--radius-3xl) * 0.000),
+      100% var(--tuck-height),
+      100% 100%,
+      0 100%
+    );
+  }
+}
+
+/* The veil behind a dialog, ⌘K or a confirm prompt: a light tint with the page
+   blurred behind it. Chosen for the look, knowing the cost: on a machine
+   drawing without a graphics card (remote desktop, a blocked GPU) the slide over
+   a blurred veil runs at about 40 frames a second instead of 120 (measured in
+   Herbally IP, 24 Sep 2026). The side menus' veils stay a plain tint. Someone
+   who asks their system for less transparency gets a plain, darker tint. */
+@utility veil {
+  background: var(--veil);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--veil-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Thicker glass for what you read from: menus, pickers, ⌘K. */
+@utility glass-menu {
+  border-color: var(--glass-edge);
+  background: var(--popover);
+  box-shadow: var(--pop-shadow);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(28px) saturate(170%);
+}
+
+/* The wash: colour soaked into the glass, a marbled ribbon like ink on water
+   that slowly flows. The sidebar rail and the phone's dock have it, each with
+   its own size (`wash-rail`, `wash-dock`). It is the console's one looping
+   motion (rule 18). Its parent must be positioned and `isolate`, so the wash
+   sits above the glass and below what the glass holds.
+   The ribbon is an image (public/wash/), drawn once, so only transform and
+   opacity move, which the graphics card handles alone. Two copies drift on
+   their own clocks, each moving, turning and growing on three, so the swirl
+   never visibly repeats. The second also fades in and out.
+   With reduce motion it stands still and shows only the first copy, about
+   the average of the two. */
+@utility wash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--wash-strength);
+  & > * {
+    position: absolute;
+    will-change: transform, opacity;
+  }
+  & > :nth-child(1) {
+    --wash-to: 10% -6%;
+    --wash-angle: 6deg;
+    --wash-scale: 1.06;
+    background: var(--wash-marble-a) center / cover no-repeat;
+    animation:
+      wash-move 15.2s ease-in-out -7s infinite alternate,
+      wash-turn 20.8s ease-in-out -7s infinite alternate,
+      wash-grow 12s ease-in-out -7s infinite alternate;
+  }
+  & > :nth-child(2) {
+    --wash-to: -9% 7%;
+    --wash-angle: -5deg;
+    --wash-scale: 1.08;
+    background: var(--wash-marble-b) center / cover no-repeat;
+    animation:
+      wash-move 17.6s ease-in-out -19s infinite alternate,
+      wash-turn 24.1s ease-in-out -19s infinite alternate,
+      wash-grow 13.9s ease-in-out -19s infinite alternate,
+      wash-fade 16s ease-in-out -10s infinite;
+  }
+  /* `none`, not paused: the reduce-motion switch below shortens every
+     animation to 0.01ms, and a looping one would then flicker. Same selector
+     as the rule it undoes, or that one wins. */
+  @media (prefers-reduced-motion: reduce) {
+    & > :nth-child(1) {
+      animation: none;
+    }
+    & > :nth-child(2) {
+      display: none;
+    }
+  }
+}
+
+/* The rail's copies are sized to the open rail (260px wide), not to the
+   wash, so folding only narrows the window onto them: nothing moves when it
+   folds. */
+@utility wash-rail {
+  & > * {
+    top: -18%;
+    left: -117px;
+    width: 494px;
+    height: 136%;
+  }
+}
+
+/* The dock is wide and short, and as wide as the phone, so its copies grow
+   with it. The spare 20% each side and 60% above and below keep an edge from
+   showing at the far end of a drift or a turn. */
+@utility wash-dock {
+  & > * {
+    top: -60%;
+    left: -20%;
+    width: 140%;
+    height: 220%;
+  }
+}
+
+@keyframes wash-move {
+  to {
+    translate: var(--wash-to);
+  }
+}
+
+@keyframes wash-turn {
+  to {
+    rotate: var(--wash-angle);
+  }
+}
+
+@keyframes wash-grow {
+  to {
+    scale: var(--wash-scale);
+  }
+}
+
+@keyframes wash-fade {
+  0%,
+  50%,
+  100% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+
+/* The brand surface: the brand colour, lit from one corner by itself and from
+   the other by the accent. Only the dashboard's lead tile and the sign-in's
+   panel use it. Text on it is `on-brand`. */
+@utility bg-brand {
+  background: var(--brand-surface);
+}
+
+/* The primary button's fill: lit from above, so it reads as something to press. */
+@utility bg-primary-lit {
+  background-image: var(--primary-lit);
+}
+
+/* ── Frozen table columns ──────────────────────────────────────────────────── */
+/* A frozen cell stays put while the rest of the row scrolls under it, so its
+   background has to be solid. The row's hover and selected tints are see-through
+   (`--muted` is 5% ink), so on a frozen cell they would show the cells passing
+   under it. It paints the card first, then the row's tint as an image on top.
+   DataTable sets `data-frozen` and `data-frozen-edge` (shared/data-table). */
+[data-frozen] {
+  background-color: var(--card);
+}
+[data-slot="table-row"]:hover > [data-frozen],
+[data-slot="table-row"]:has([aria-expanded="true"]) > [data-frozen] {
+  background-image: linear-gradient(color-mix(in oklch, var(--muted) 40%, transparent) 0 0);
+}
+[data-slot="table-row"][data-state="selected"] > [data-frozen] {
+  background-image: linear-gradient(var(--muted) 0 0);
+}
+/* The last frozen column draws the line the others scroll under. A border
+   would scroll away with the collapsed table borders, so it is a shadow. */
+[data-frozen-edge] {
+  box-shadow: inset -1px 0 0 var(--border), 6px 0 8px -6px oklch(0 0 0 / 12%);
 }
 
 /* ── Stacking order ────────────────────────────────────────────────────────── */
@@ -66,95 +568,276 @@
   --z-tooltip: 130;
 }
 
-/* ── Light mode tokens ─────────────────────────────────────────────────────── */
-/* Customize these for your brand. Default: zinc/neutral palette.              */
+/* ── Light ─────────────────────────────────────────────────────────────────── */
+/* A porcelain page, white cards held by a soft ring of shadow instead of a border,
+   one brand indigo, and a teal accent for the few things that are the date or
+   money. Every text colour here passes 4.5:1 on the page, on a card, and on its
+   own tint. The hex each value came from is beside it; convert with a formula,
+   never by eye.
+
+   Rebranding: the lines marked BRAND are the brand. The rest is the system and
+   usually stays. See docs/REBRAND.md. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.972 0.006 265); /* #F4F6FA BRAND (the page tint) */
+  --foreground: oklch(0.22 0.03 270); /* #151A29 */
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-  /* Semantic status colours. These exist so nothing has to reach for
-     `text-green-600`, which is invisible in dark mode. Every status pill,
-     validation message and diff marker uses these, not the raw palette. */
-  --success: oklch(0.55 0.14 152);
-  --warning: oklch(0.62 0.15 70);
-  --info: oklch(0.55 0.18 255);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --card-foreground: oklch(0.22 0.03 270);
+  /* Menus are thick glass: see-through enough to feel light, solid enough to read. */
+  --popover: oklch(0.995 0.003 265 / 88%); /* #FCFDFF at 88% */
+  --popover-foreground: oklch(0.22 0.03 270);
+  --primary: oklch(0.48 0.15 272); /* #4253B1 BRAND */
+  --primary-foreground: oklch(1 0 0);
+  /* Fields, tabs and hovers are a see-through tint, so one value sits right on
+     the page, a white card and glass alike. */
+  --secondary: oklch(0.3 0.05 270 / 5%); /* #242C47 at 5% */
+  --secondary-foreground: oklch(0.22 0.03 270);
+  --muted: oklch(0.3 0.05 270 / 5%);
+  --muted-foreground: oklch(0.51 0.025 270); /* #606675 */
+  --accent: oklch(0.3 0.05 270 / 5%);
+  --accent-foreground: oklch(0.22 0.03 270);
+  /* Kept for real problems, never for "cancelled". */
+  --destructive: oklch(0.514 0.144 33.9); /* #AA4029 */
+  --destructive-foreground: oklch(1 0 0);
+  --success: oklch(0.489 0.097 154.7); /* #2A7047 */
+  /* Dark enough to read as text. */
+  --warning: oklch(0.499 0.108 65.1); /* #8C540B */
+  --info: oklch(0.497 0.07 238.9); /* #3A6886 */
+  /* Booked or scheduled for later. */
+  --upcoming: oklch(0.5 0.106 315.4); /* #7A4F8C */
+  /* The fill for work that waits on someone. Dark ink on it, not white. */
+  --waiting: oklch(0.72 0.145 75.8); /* #D8961C */
+  --waiting-foreground: oklch(0.241 0.041 79.2); /* #2A1D06 */
+  /* The second accent, for text only: the date above the greeting, money, a modal's kicker. */
+  --brand-accent: oklch(0.5 0.08 200); /* #147175 BRAND */
+  /* The brand surface: deep brand colour, lit by itself from the top left and by the accent from the right. BRAND */
+  --brand-surface:
+    radial-gradient(120% 90% at 0% 0%, oklch(0.62 0.16 275 / 45%) 0%, transparent 55%),
+    radial-gradient(70% 60% at 100% 40%, oklch(0.75 0.11 195 / 32%) 0%, transparent 60%),
+    linear-gradient(145deg, oklch(0.26 0.09 275) 0%, oklch(0.32 0.12 273) 55%, oklch(0.38 0.14 271) 100%); /* #191D4E #21296E #29378B */
+  --on-brand: oklch(0.97 0.01 265); /* #F2F5FC BRAND */
+  --on-brand-muted: oklch(0.97 0.01 265 / 86%);
+  --brand-ring: oklch(0.82 0.1 195); /* #6CD9D8, the ring on the brand surface BRAND */
+  /* Which-one colours, for a dot that tells things apart. Never a status. */
+  --identity-1: oklch(0.508 0.071 239.2); /* #3C6B8A */
+  --identity-2: oklch(0.551 0.088 83.9); /* #8A6D2F */
+  --identity-3: oklch(0.511 0.091 295.7); /* #6B5B95 */
+  --identity-4: oklch(0.48 0.15 272); /* #4253B1 */
+  --border: oklch(0.3 0.05 270 / 9%);
+  --input: oklch(0.3 0.05 270 / 14%);
+  --ring: oklch(0.48 0.15 272); /* BRAND, the same as --primary */
+  --chart-1: oklch(0.48 0.15 272);
+  --chart-2: oklch(0.508 0.071 239.2);
+  --chart-3: oklch(0.72 0.145 75.8);
+  --chart-4: oklch(0.5 0.106 315.4);
+  --chart-5: oklch(0.533 0.151 33.7);
+  /* 12px buttons and fields, 20px cards, 28px modal. */
+  --radius: 0.875rem;
+  /* A ring instead of a border, a tight shadow, then a long soft one. */
+  --card-shadow: 0 0 0 1px oklch(0.3 0.05 270 / 5%), 0 1px 2px oklch(0.3 0.05 270 / 5%), 0 14px 30px -18px oklch(0.3 0.05 270 / 22%);
+  --lift-shadow: 0 0 0 1px oklch(0.3 0.05 270 / 6%), 0 2px 4px oklch(0.3 0.05 270 / 5%), 0 24px 40px -20px oklch(0.3 0.05 270 / 30%);
+  --pop-shadow: 0 0 0 1px oklch(0.3 0.05 270 / 6%), 0 30px 60px -24px oklch(0.22 0.05 270 / 40%);
+  /* The outline button and other quiet controls: a hairline ring, pressed in a touch. */
+  --quiet-shadow: inset 0 0 0 1px oklch(0.3 0.05 270 / 14%), inset 0 -1px 0 oklch(0.3 0.05 270 / 5%), 0 1px 2px oklch(0.3 0.05 270 / 6%);
+  /* The primary button: lit from above, a darker rim, a glow of its own colour under it. BRAND */
+  --primary-lit: linear-gradient(180deg, oklch(0.54 0.15 272) 0%, oklch(0.48 0.15 272) 100%); /* #5265C5 to #4253B1 */
+  --button-shadow: inset 0 1px 0 oklch(1 0 0 / 24%), 0 0 0 1px oklch(0.41 0.14 272), 0 8px 18px -8px oklch(0.48 0.15 272 / 60%);
+  --glass: oklch(0.995 0.003 265 / 58%);
+  --glass-sheen: linear-gradient(180deg, oklch(1 0 0 / 40%), oklch(1 0 0 / 6%));
+  --glass-edge: oklch(1 0 0 / 85%);
+  --glass-shadow: inset 0 1px 0 oklch(1 0 0 / 90%), 0 18px 40px -22px oklch(0.3 0.05 270 / 35%);
+  /* The thin scrollbar's thumb, on a clear track. Solid enough to find at a glance. */
+  --scrollbar: oklch(0.22 0.03 270 / 30%);
+  /* Behind a dialog: an ink at 22%, over a blur (see `veil`). */
+  --veil: oklch(0.2 0.04 270 / 22%); /* rgba(20, 28, 22, 0.22) */
+  --veil-solid: oklch(0 0 0 / 30%);
+  /* Three soft lights behind the page: the brand colour, the accent and a pale brand. BRAND */
+  --glow-1: oklch(0.6 0.14 272 / 22%);
+  --glow-2: oklch(0.75 0.1 195 / 22%);
+  --glow-3: oklch(0.85 0.06 285 / 34%);
+  /* The sidebar's wash (see `wash`): how strongly it shows, and its two
+     marbled images. The colours are in the images. */
+  --wash-strength: 20%;
+  /* The main menu's tint, under the wash: the primary, thin, so the glass
+     reads a step darker. BRAND */
+  --rail-tint: oklch(0.48 0.15 272 / 12%);
+  /* The grey text inside the main menu, a step darker than --muted-foreground,
+     so its headings stay readable (4.5:1) on the tinted glass. */
+  --rail-muted: oklch(0.44 0.025 270);
+  --wash-marble-a: url("/wash/marble-a.svg");
+  --wash-marble-b: url("/wash/marble-b.svg");
+  /* The picked tab in a tab list: a white pill lifted by a soft shadow, with
+     no ring. (The picked menu item is the primary: see --sidebar-primary.) */
+  --pill-shadow: 0 1px 2px oklch(0.3 0.05 270 / 8%), 0 6px 14px -8px oklch(0.3 0.05 270 / 30%);
+  /* The sidebar is glass. Its items are the page's full ink, solid: see-through
+     text went grey over the glow. Headings and counts are muted-foreground. */
+  --sidebar: oklch(0.995 0.003 265 / 58%);
+  --sidebar-foreground: oklch(0.22 0.03 270);
+  /* The picked menu item, in the sidebar and the phone's tab bar: the primary,
+     lit like the primary button, with white on it, so where you are reads at a
+     glance. BRAND */
+  --sidebar-primary: oklch(0.48 0.15 272);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.3 0.05 270 / 5%);
+  --sidebar-accent-foreground: oklch(0.22 0.03 270);
+  --sidebar-border: oklch(0.3 0.05 270 / 9%);
+  --sidebar-ring: oklch(0.48 0.15 272); /* BRAND */
 }
 
-/* ── Dark mode tokens ──────────────────────────────────────────────────────── */
+/* ── Dark ──────────────────────────────────────────────────────────────────── */
+/* Lifted, not inverted: the light values are too dark to read on a dark page.
+   The page is near-black navy, so the glow and the glass have depth. */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.985 0 0);
-  /* Lifted, not inverted — the light values are too dark to read here. */
-  --success: oklch(0.72 0.16 152);
-  --warning: oklch(0.78 0.15 78);
-  --info: oklch(0.72 0.16 250);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: oklch(0.165 0.02 272); /* #0B0E17 BRAND */
+  --foreground: oklch(0.955 0.008 265); /* #EDF0F6 */
+  --card: oklch(0.205 0.024 272); /* #131722 */
+  --card-foreground: oklch(0.955 0.008 265);
+  --popover: oklch(0.215 0.024 272 / 90%); /* #151925 at 90% */
+  --popover-foreground: oklch(0.955 0.008 265);
+  --primary: oklch(0.72 0.12 275); /* #8F9EEF BRAND */
+  --primary-foreground: oklch(0.2 0.06 275); /* #0F1231 */
+  --secondary: oklch(1 0 0 / 5%);
+  --secondary-foreground: oklch(0.955 0.008 265);
+  --muted: oklch(1 0 0 / 5%);
+  --muted-foreground: oklch(0.7 0.025 268); /* #989EAF */
+  --accent: oklch(1 0 0 / 6%);
+  --accent-foreground: oklch(0.955 0.008 265);
+  --destructive: oklch(0.734 0.129 36.5); /* #EE8A6E */
+  --destructive-foreground: oklch(0.207 0.05 37.7); /* #2A0E06 */
+  --success: oklch(0.788 0.113 152.7); /* #7FCF97 */
+  --warning: oklch(0.792 0.131 78.1); /* #E9B04F */
+  --info: oklch(0.749 0.069 240.8); /* #86B4D6 */
+  --upcoming: oklch(0.757 0.083 313.3); /* #C3A1D6 */
+  --waiting: oklch(0.792 0.131 78.1); /* #E9B04F */
+  --waiting-foreground: oklch(0.188 0.03 81.9); /* #1A1204 */
+  --brand-accent: oklch(0.8 0.09 195); /* #72D0D0 BRAND */
+  --brand-surface:
+    radial-gradient(120% 90% at 0% 0%, oklch(0.72 0.12 275 / 42%) 0%, transparent 55%),
+    radial-gradient(70% 60% at 100% 40%, oklch(0.75 0.1 195 / 28%) 0%, transparent 60%),
+    linear-gradient(145deg, oklch(0.22 0.06 275) 0%, oklch(0.28 0.09 273) 55%, oklch(0.33 0.11 271) 100%); /* #131736 #1B2354 #222E6D BRAND */
+  --on-brand: oklch(0.97 0.01 265); /* BRAND */
+  --on-brand-muted: oklch(0.97 0.01 265 / 86%);
+  --brand-ring: oklch(0.82 0.1 195); /* BRAND */
+  --identity-1: oklch(0.749 0.069 240.8); /* #86B4D6 */
+  --identity-2: oklch(0.787 0.097 85); /* #D6B56F */
+  --identity-3: oklch(0.755 0.078 295.5); /* #B3A6DC */
+  --identity-4: oklch(0.72 0.12 275); /* #8F9EEF */
+  --border: oklch(1 0 0 / 7%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.72 0.12 275); /* BRAND */
+  --chart-1: oklch(0.72 0.12 275);
+  --chart-2: oklch(0.749 0.069 240.8);
+  --chart-3: oklch(0.792 0.131 78.1);
+  --chart-4: oklch(0.757 0.083 313.3);
+  --chart-5: oklch(0.734 0.129 36.5);
+  /* A lit top edge and a ring, because a shadow barely shows on a dark page. */
+  --card-shadow: inset 0 1px 0 oklch(1 0 0 / 4%), 0 0 0 1px oklch(1 0 0 / 6%), 0 18px 36px -22px oklch(0 0 0 / 80%);
+  --lift-shadow: inset 0 1px 0 oklch(1 0 0 / 6%), 0 0 0 1px oklch(1 0 0 / 10%), 0 26px 44px -22px oklch(0 0 0 / 90%);
+  --pop-shadow: inset 0 1px 0 oklch(1 0 0 / 6%), 0 0 0 1px oklch(1 0 0 / 8%), 0 40px 80px -30px oklch(0 0 0 / 90%);
+  --quiet-shadow: inset 0 0 0 1px oklch(1 0 0 / 12%), inset 0 1px 0 oklch(1 0 0 / 5%);
+  --primary-lit: linear-gradient(180deg, oklch(0.79 0.1 275) 0%, oklch(0.72 0.12 275) 100%); /* #A8B6FB to #8F9EEF BRAND */
+  --button-shadow: inset 0 1px 0 oklch(1 0 0 / 35%), 0 0 0 1px oklch(0.64 0.12 275), 0 10px 24px -10px oklch(0.72 0.12 275 / 55%);
+  --glass: oklch(0.215 0.024 272 / 55%);
+  --glass-sheen: linear-gradient(180deg, oklch(1 0 0 / 6%), oklch(1 0 0 / 0%));
+  --glass-edge: oklch(1 0 0 / 9%);
+  --glass-shadow: inset 0 1px 0 oklch(1 0 0 / 7%), 0 24px 50px -28px oklch(0 0 0 / 90%);
+  --scrollbar: oklch(1 0 0 / 24%);
+  --veil: oklch(0 0 0 / 45%);
+  --veil-solid: oklch(0 0 0 / 55%);
+  --glow-1: oklch(0.72 0.12 275 / 30%);
+  --glow-2: oklch(0.75 0.1 195 / 14%);
+  --glow-3: oklch(0.45 0.12 275 / 42%);
+  /* A deep brand colour, so the dark glass takes the brand's hue without getting lighter. BRAND */
+  --rail-tint: oklch(0.3 0.1 275 / 45%);
+  --rail-muted: oklch(0.75 0.025 268);
+  --wash-marble-a: url("/wash/marble-a-dark.svg");
+  --wash-marble-b: url("/wash/marble-b-dark.svg");
+  /* A shadow barely shows on a dark page, so the tab pill gets a lit top edge. */
+  --pill-shadow: inset 0 1px 0 oklch(1 0 0 / 6%);
+  --sidebar: oklch(0.215 0.024 272 / 55%);
+  --sidebar-foreground: oklch(0.955 0.008 265);
+  --sidebar-primary: oklch(0.72 0.12 275); /* BRAND */
+  --sidebar-primary-foreground: oklch(0.2 0.06 275);
+  --sidebar-accent: oklch(1 0 0 / 5%);
+  --sidebar-accent-foreground: oklch(0.955 0.008 265);
+  --sidebar-border: oklch(1 0 0 / 7%);
+  --sidebar-ring: oklch(0.72 0.12 275); /* BRAND */
+}
+
+/* Smooth iOS-style corners, where the browser draws them (Chrome and Edge).
+   A squircle hugs its corner tighter than a circle, so the corners go up a
+   step to look the same size. Pills keep round ends: a squircle pill looks
+   pinched. Other browsers get the plain corners above. */
+@supports (corner-shape: squircle) {
+  :root {
+    --radius: 1.25rem;
+  }
+  :where(*:not(.rounded-full)) {
+    corner-shape: squircle;
+  }
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  /* One thin scrollbar everywhere, always in sight: an 8px lane with a 4px
+     round thumb on a clear track, instead of the system's thick grey bar.
+     Chrome, Edge and Safari draw it from the -webkit- rules. Chrome drops those
+     rules on any element that also sets the standard scrollbar properties, so
+     only Firefox, which has no -webkit- scrollbar, gets the standard ones.
+     Phones and tablets keep their own scrollbar, which only shows while you
+     scroll. The sidebar menu keeps a lane for it (see sidebar-nav.tsx), so
+     this media query and its `pointer-fine:` classes must stay the same. */
+  @media (pointer: fine) {
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 9999px;
+      background-color: var(--scrollbar);
+      background-clip: padding-box;
+    }
+    @supports not selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scrollbar) transparent;
+      }
+    }
+  }
+
+  /* The operating system's "reduce motion" setting wins over every animation
+     here. Motion (`motion/react`) follows it too, through <MotionProvider>. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+    /* The page change's picture of the old page, which `*` doesn't reach. */
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+    }
   }
 }

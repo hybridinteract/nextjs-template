@@ -203,7 +203,7 @@ function NumberRangeField({ config, value, set }: { config: NumberRangeFilterCon
         <NumberInput config={config} side="Max" value={max} onChange={(v) => set(joinRange(min, v))} />
       </div>
       {crossed && (
-        <p className="text-[11px] text-destructive">
+        <p className="text-micro text-destructive">
           The minimum is above the maximum, so nothing can match.
         </p>
       )}
@@ -341,7 +341,7 @@ export function FilterFields({ filters, values, onChange, columns = 2, className
         <section key={section.name ?? "__ungrouped__"} className="space-y-3">
           {section.name && (
             <div className="flex items-center gap-2">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <h3 className="text-label font-semibold text-muted-foreground">
                 {section.name}
               </h3>
               <span className="h-px flex-1 bg-border" />

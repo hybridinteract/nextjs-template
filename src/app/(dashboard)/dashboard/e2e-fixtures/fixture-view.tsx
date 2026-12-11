@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Field, DetailRow } from "@/components/shared";
+import { DetailRow, EmptyState, Field } from "@/components/shared";
 import { isFormDirty } from "@/lib/forms";
 import { DEFAULT_CURRENCY, formatMoney, formatQuantity } from "@/lib/numeric";
 import { formatBusinessDate, formatDateTime } from "@/lib/date-utils";
@@ -172,9 +172,11 @@ export function FixtureView() {
   const [name, setName] = useState("");
   const [status, setStatus] = useState<Widget["status"]>("active");
   const [creating, setCreating] = useState(false);
+  const [nested, setNested] = useState(false);
+  const [saves, setSaves] = useState(0);
 
   const columns: Column<Widget>[] = [
-    { key: "name", header: "Name", sortable: true, mobilePrimary: true },
+    { key: "name", header: "Name", sortable: true, mobilePrimary: true, freeze: true, hideable: false },
     {
       key: "status",
       header: "Status",
@@ -210,18 +212,18 @@ export function FixtureView() {
         filters={filters}
         sortOptions={SORTS}
         searchPlaceholder="Search widgets…"
-        entityName="widgets"
+        entityName={{ one: "widget", many: "widgets" }}
         emptyState={
-          <div className="space-y-3">
-            <p className="text-sm font-medium">No widgets yet</p>
-            <p className="text-sm text-muted-foreground">
-              Widgets you add will show up here.
-            </p>
-            <Button size="sm">
-              <Plus className="size-4" />
-              Add your first widget
-            </Button>
-          </div>
+          <EmptyState
+            title="No widgets yet"
+            description="Widgets you add will show up here."
+            action={
+              <Button size="sm">
+                <Plus className="size-4" />
+                Add your first widget
+              </Button>
+            }
+          />
         }
         actions={
           <Button size="sm" onClick={() => setCreating(true)}>
@@ -243,12 +245,22 @@ export function FixtureView() {
           setStatus(detail?.status ?? "active");
         }}
         footer={
-          <div className="flex justify-end gap-2 p-4">
-            <Button size="sm">Save</Button>
+          <div className="flex items-center justify-end gap-2 p-4">
+            {saves > 0 && <p className="text-small text-success">Saved</p>}
+            {/* type="submit": Enter in a field presses it (Modal's asForm). It
+                saves nothing, it only counts, so the suite can see it. */}
+            <Button size="sm" type="submit" onClick={() => setSaves((count) => count + 1)}>
+              Save
+            </Button>
           </div>
         }
       >
         <div className="space-y-4">
+          {/* A panel opened from a panel, so the suite can check that only the
+              top one takes Escape and Tab. */}
+          <Button size="sm" variant="outline" onClick={() => setNested(true)}>
+            Open another panel
+          </Button>
           <Field label="Name" required>
             <Input
               aria-label="Name"
@@ -280,6 +292,12 @@ export function FixtureView() {
             <DetailRow label="Notes" value={null} />
           </div>
         </div>
+      </Modal>
+
+      <Modal isOpen={nested} onClose={() => setNested(false)} title="Another panel" size="small">
+        <Field label="Note">
+          <Input aria-label="Note" />
+        </Field>
       </Modal>
 
       {/* Starting something new opens centred on a laptop. It saves nothing: it is

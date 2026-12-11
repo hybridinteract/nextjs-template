@@ -41,7 +41,8 @@ const revoked = new Set();
 
 function issueTokens() {
   issued += 1;
-  return { access_token: `e2e-access-${issued}`, refresh_token: `e2e-refresh-${issued}` };
+  // expires_in like the backend: the access cookie lives exactly as long as the token.
+  return { access_token: `e2e-access-${issued}`, refresh_token: `e2e-refresh-${issued}`, expires_in: 7200 };
 }
 
 /** The JSON body, or null when there is none or it is not JSON. */

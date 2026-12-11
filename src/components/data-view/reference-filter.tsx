@@ -159,7 +159,7 @@ export function ReferenceField({
       {/* Honest, rather than a list that looks complete. It is why the feed
           returns has_more at all. */}
       {enabled && hasMore && options.length > 0 && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-micro text-muted-foreground">
           More match than fit here. Keep typing to narrow it down.
         </p>
       )}

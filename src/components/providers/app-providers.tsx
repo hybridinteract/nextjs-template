@@ -1,6 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { GlobalLoadingOverlay } from "@/components/loading/global-loading-overlay";
 import { SessionExpiredDialog } from "@/components/auth/session-expired-dialog";
+import { MotionProvider } from "./motion-provider";
 import { QueryProvider } from "./query-provider";
 
 /**
@@ -23,14 +24,19 @@ import { QueryProvider } from "./query-provider";
  * subscribes. Mounted last, it missed every toast a page raised while mounting.
  * Influen found it with a "you're signed out" notice that never appeared. It
  * sets its own z-index, so being first in the DOM does not put it behind.
+ *
+ * `MotionProvider` makes the modal and the bulk bar follow "reduce motion". It is
+ * here, not in the root layout, because the public site has no Motion animation.
  */
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <QueryProvider>
-      <Toaster richColors position="top-right" />
-      {children}
-      <GlobalLoadingOverlay />
-      <SessionExpiredDialog />
+      <MotionProvider>
+        <Toaster position="top-right" />
+        {children}
+        <GlobalLoadingOverlay />
+        <SessionExpiredDialog />
+      </MotionProvider>
     </QueryProvider>
   );
 }

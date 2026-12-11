@@ -140,6 +140,25 @@ export function splitMulti(value: string | undefined): string[] {
 }
 
 /**
+ * What a list holds, in both forms. Both, because adding an "s" gave "1 widgets",
+ * and no rule gets "1 category" or "3 people" right.
+ */
+export interface EntityName {
+  one: string;
+  many: string;
+}
+
+/** "order" for one, "orders" for any other count, none included. */
+export function nameFor(count: number, name: EntityName): string {
+  return count === 1 ? name.one : name.many;
+}
+
+/** "1 order", "3 orders". */
+export function countOf(count: number, name: EntityName): string {
+  return `${count} ${nameFor(count, name)}`;
+}
+
+/**
  * Public surface of {@link useDataView}. Passed wholesale to `<DataView>` and
  * `<DataToolbar>`. `apiParams` is shaped to match the backend's `ListParams`
  * (`skip` / `limit` / `search` / `sort_by` / `sort_order` + spread filters) and
@@ -211,6 +230,9 @@ export interface BulkConfig {
 }
 
 export interface DataViewParams {
+  /** From useDataView's config. DataView also names the table's saved column choice with it. */
+  namespace?: string;
+
   search: string;
   setSearch: (value: string) => void;
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useDebounce } from "@/hooks";
 import { splitMulti, splitRange } from "./types";
 import type { DataViewParams, FilterConfig, SortState } from "./types";
@@ -92,7 +92,6 @@ function addFilterParams(
 export function useDataView(config: UseDataViewConfig = {}): DataViewParams {
   const { pageSize = 20, defaultSort, debounceMs = 300, namespace, filters: filterConfigs } = config;
 
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -131,15 +130,20 @@ export function useDataView(config: UseDataViewConfig = {}): DataViewParams {
   // ── merge updates into the current query string ──
   const writeUrl = useCallback(
     (updates: Record<string, string | number | null | undefined>) => {
-      const next = new URLSearchParams(searchParams.toString());
+      // From the browser, not useSearchParams: Next updates that hook a moment
+      // later, so a second write right after a first would undo the first.
+      const next = new URLSearchParams(window.location.search);
       for (const [key, value] of Object.entries(updates)) {
         if (value === null || value === undefined || value === "") next.delete(key);
         else next.set(key, String(value));
       }
       const qs = next.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      // Not router.replace: that rendered the whole page on the server again before
+      // a filter or a page button took effect. Next keeps useSearchParams in step
+      // with the browser's own history call. Same in useTabState.
+      window.history.replaceState(null, "", qs ? `${pathname}?${qs}` : pathname);
     },
-    [searchParams, pathname, router],
+    [pathname],
   );
 
   // ── debounced search box → URL ──
@@ -232,7 +236,10 @@ export function useDataView(config: UseDataViewConfig = {}): DataViewParams {
       skip: page * pageSize,
       limit: pageSize,
     };
-    if (urlSearch) out.search = urlSearch;
+    // A phone keyboard adds a space after a suggested word, and "Ravi " found nobody.
+    // Trimmed here, not in the box, so the space stays while the next word is typed.
+    const searchTerm = urlSearch.trim();
+    if (searchTerm) out.search = searchTerm;
     if (sortBy) {
       out.sort_by = sortBy;
       out.sort_order = sortOrder;
@@ -245,6 +252,7 @@ export function useDataView(config: UseDataViewConfig = {}): DataViewParams {
   }, [page, pageSize, urlSearch, sortBy, sortOrder, filters, specs]);
 
   return {
+    namespace,
     search: searchInput,
     setSearch,
     filters,

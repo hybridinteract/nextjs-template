@@ -6,7 +6,7 @@
  *
  * Commands:
  *   node ncube.js init [name]                — post-clone setup (name, .env, shadcn)
- *   node ncube.js startdomain <Name> [--plural <Plural>]
+ *   node ncube.js startdomain <Name> [--plural <Plural>] [--area <slot>]
  *                                            — scaffold a module and register it
  *   node ncube.js listdomains                — list the modules in src/lib
  *   node ncube.js setup                      — install shadcn/ui components
@@ -439,14 +439,14 @@ function generateViewFile(n, f) {
   const emptyProps = f.permissions
     ? "{ canCreate, onCreate }: { canCreate: boolean; onCreate: () => void }"
     : "{ onCreate }: { onCreate: () => void }";
-  const emptyButton = f.permissions
-    ? "{canCreate && <AddButton onClick={onCreate} />}"
+  const emptyAction = f.permissions
+    ? "canCreate ? <AddButton onClick={onCreate} /> : undefined"
     : "<AddButton onClick={onCreate} />";
 
   return `"use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { ${NAV_ICON}, Plus } from "lucide-react";
 import {
   ${n.CONST}_PAGE_SIZE,
   ${n.CONST}_STATUS_LABELS,
@@ -458,7 +458,7 @@ import {
 ${permissionImport}import { formatDateTime } from "@/lib/date-utils";
 import { useDisplayTimeZone } from "@/lib/timezone";
 import { DataView, useDataView, type FilterConfig, type SortOption } from "@/components/data-view";
-import type { Column } from "@/components/shared";
+import { EmptyState, type Column } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
 import { ${n.Singular}DetailModal } from "./${toKebabCase(n.Singular)}-detail-modal";
@@ -483,7 +483,7 @@ const SORT_OPTIONS: SortOption[] = [
 
 function buildColumns(timeZone: string): Column<${n.Singular}>[] {
   return [
-    { key: "name", header: "Name", sortable: true, mobilePrimary: true },
+    { key: "name", header: "Name", sortable: true, mobilePrimary: true, freeze: true, hideable: false },
     {
       key: "status",
       header: "Status",
@@ -534,7 +534,7 @@ ${canCreate}  const [panel, setPanel] = useState<Panel>({ kind: "closed" });
         filters={FILTERS}
         sortOptions={SORT_OPTIONS}
         searchPlaceholder="Search ${n.lowerPlural}…"
-        entityName="${n.lowerPlural}"
+        entityName={{ one: "${n.lower}", many: "${n.lowerPlural}" }}
         emptyState={${emptyState}}
         actions={${actions}}
       />
@@ -558,11 +558,12 @@ function AddButton({ onClick }: { onClick: () => void }) {
 
 function Empty${n.Plural}(${emptyProps}) {
   return (
-    <div className="space-y-3">
-      <p className="text-sm font-medium">No ${n.lowerPlural} yet</p>
-      <p className="text-sm text-muted-foreground">${n.labelPlural} you add will show up here.</p>
-      ${emptyButton}
-    </div>
+    <EmptyState
+      icon={${NAV_ICON}}
+      title="No ${n.lowerPlural} yet"
+      description="${n.labelPlural} you add will show up here."
+      action={${emptyAction}}
+    />
   );
 }
 `;
@@ -573,10 +574,11 @@ function generateFormFile(n) {
   return `"use client";
 
 import { Controller, type UseFormReturn } from "react-hook-form";
+import type { z } from "zod";
 import {
   ${n.CONST}_STATUS_LABELS,
   ${n.CONST}_STATUSES,
-  type ${n.Singular}FormValues,
+  type ${n.singular}FormSchema,
 } from "@/lib/${n.kebab}";
 import { Field } from "@/components/shared";
 import { Input } from "@/components/ui/input";
@@ -585,7 +587,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 export const ${n.CONST}_FORM_ID = "${idPrefix}-form";
 
 interface ${n.Singular}FormProps {
-  form: UseFormReturn<${n.Singular}FormValues>;
+  form: UseFormReturn<
+    z.input<typeof ${n.singular}FormSchema>,
+    unknown,
+    z.output<typeof ${n.singular}FormSchema>
+  >;
   onSubmit: React.FormEventHandler<HTMLFormElement>;
 }
 
@@ -654,7 +660,6 @@ import {
   useCreate${n.Singular},
   useUpdate${n.Singular},
   type ${n.Singular},
-  type ${n.Singular}FormValues,
 } from "@/lib/${n.kebab}";
 ${permissionImport}import { formatDateTime } from "@/lib/date-utils";
 import { useResetOnOpen } from "@/lib/forms";
@@ -684,7 +689,7 @@ export function ${n.Singular}DetailModal({ isOpen, recordId, onClose }: ${n.Sing
 ${canLines}  const [mode, setMode] = useState<ModalMode>("edit");
   useResetOnOpen(isOpen, () => setMode(recordId ? "view" : "edit"));
 
-  const form = useForm<${n.Singular}FormValues>({
+  const form = useForm({
     resolver: zodResolver(${n.singular}FormSchema),
     defaultValues: empty${n.Singular}Form,
   });
@@ -721,6 +726,9 @@ ${canLines}  const [mode, setMode] = useState<ModalMode>("edit");
       mode={recordId ? mode : undefined}
       onModeChange={${onModeChange}}
       isDirty={!isView && form.formState.isDirty}
+      // The form below is a <form> of its own, so Enter already saves. Forms
+      // can't nest, so the modal's own wrapper is off.
+      asForm={false}
       footer={
         isView ? viewFooter : <EditFooter isSaving={isSaving} isNew={!recordId} onCancel={onClose} />
       }
@@ -830,8 +838,7 @@ function generateComponentIndexFile(n) {
 // ── app/(dashboard)/dashboard/<module>/ ────────────────────────────────────────
 
 function generatePageFile(n) {
-  return `import { ${NAV_ICON} } from "lucide-react";
-import { PageLayout } from "@/components/layout";
+  return `import { PageLayout } from "@/components/layout";
 import { ${n.Singular}View } from "@/components/${n.kebab}";
 
 // A Server Component: metadata and layout only. The list is the client view.
@@ -842,11 +849,24 @@ export default function ${n.Plural}Page() {
     <PageLayout
       title="${n.labelPlural}"
       description="Search, filter and open ${n.lowerPlural}."
-      icon={<${NAV_ICON} className="size-4" />}
     >
       <${n.Singular}View />
     </PageLayout>
   );
+}
+`;
+}
+
+/** A page inside an area: SectionFrame gives it its title, from the area's list in areas.ts. */
+function generateAreaPageFile(n) {
+  return `import { ${n.Singular}View } from "@/components/${n.kebab}";
+
+// A Server Component: metadata only. The title and the side menu come from the
+// area's layout.tsx, and the list is the client view.
+export const metadata = { title: "${n.labelPlural}" };
+
+export default function ${n.Plural}Page() {
+  return <${n.Singular}View />;
 }
 `;
 }
@@ -882,24 +902,52 @@ function withLucideIcon(source, name) {
   return source.replace(match[0], line);
 }
 
+// The end of an area's last group, as areas.ts lays it out: the group's
+// sections, the group, then the area's groups. A module goes in at the end of
+// that group. Move it to another group by hand if it belongs there.
+const AREA_LAST_GROUP_END = "\n      ],\n    },\n  ],\n";
+
+function areaRegistration(n, f, srcRoot) {
+  const permissionLine = f.permissions ? `          permissions: ["${n.resource}.view"],\n` : "";
+  const section =
+    `\n        {\n          href: ROUTES.${n.plural},\n          label: "${n.labelPlural}",\n` +
+    `          icon: ${NAV_ICON},\n          title: "${n.labelPlural}",\n` +
+    `          description: "Search, filter and open ${n.lowerPlural}.",\n${permissionLine}        },`;
+  return [
+    {
+      label: "route",
+      file: path.join(srcRoot, "app", "(dashboard)", "config.ts"),
+      already: `"${n.href}"`,
+      inserts: [{ start: "export const ROUTES", end: "} as const;", text: `  ${n.plural}: "${n.href}",\n` }],
+    },
+    {
+      label: `${n.area.slot} side menu`,
+      file: path.join(srcRoot, "app", "(dashboard)", "areas.ts"),
+      already: `ROUTES.${n.plural},`,
+      icon: NAV_ICON,
+      inserts: [{ start: `slot: "${n.area.slot}"`, end: AREA_LAST_GROUP_END, text: section }],
+    },
+  ];
+}
+
 function registrationPlan(n, f, srcRoot) {
-  const plan = [];
+  const plan = n.area ? areaRegistration(n, f, srcRoot) : [];
   const permissionLine = f.permissions ? `    permission: "${n.resource}.view",\n` : "";
-  plan.push({
+  if (!n.area) plan.push({
     label: "sidebar and ROUTES",
     file: path.join(srcRoot, "app", "(dashboard)", "config.ts"),
-    already: `"/dashboard/${n.kebab}"`,
+    already: `"${n.href}"`,
     icon: NAV_ICON,
     inserts: [
       {
         start: "export const dashboardNavItems",
         end: "];",
-        text: `  {\n    name: "${n.labelPlural}",\n    href: "/dashboard/${n.kebab}",\n    icon: ${NAV_ICON},\n${permissionLine}  },\n`,
+        text: `  {\n    name: "${n.labelPlural}",\n    href: "${n.href}",\n    icon: ${NAV_ICON},\n${permissionLine}  },\n`,
       },
       {
         start: "export const ROUTES",
         end: "} as const;",
-        text: `  ${n.plural}: "/dashboard/${n.kebab}",\n`,
+        text: `  ${n.plural}: "${n.href}",\n`,
       },
     ],
   });
@@ -982,18 +1030,63 @@ function printManualRegistration(item, rel, reason) {
 
 const NAME_PATTERN = /^[A-Za-z][A-Za-z0-9]*([-_][A-Za-z0-9]+)*$/;
 
-/** `startdomain <Name> [--plural <Plural>]`. Exits if either name is missing or malformed. */
+const START_DOMAIN_USAGE = "Usage: node ncube.js startdomain <Name> [--plural <Plural>] [--area <slot>]";
+
+/** The value after `flag`, its index, or undefined for both when the flag is absent. */
+function flagValue(args, flag) {
+  const at = args.indexOf(flag);
+  return at === -1 ? { at, value: undefined } : { at, value: args[at + 1] };
+}
+
+/** `startdomain <Name> [--plural <Plural>] [--area <slot>]`. Exits if a value is missing or malformed. */
 function parseStartDomainArgs(args) {
-  const pluralFlag = args.indexOf("--plural");
-  const rawPlural = pluralFlag === -1 ? undefined : args[pluralFlag + 1];
-  const rawName = args.find((a, i) => !a.startsWith("--") && (pluralFlag === -1 || i !== pluralFlag + 1));
-  const badPlural = pluralFlag !== -1 && !NAME_PATTERN.test(rawPlural ?? "");
-  if (!rawName || !NAME_PATTERN.test(rawName) || badPlural) {
-    err("Usage: node ncube.js startdomain <Name> [--plural <Plural>]");
+  const plural = flagValue(args, "--plural");
+  const area = flagValue(args, "--area");
+  // Where each flag's value sits, so it isn't taken for the name. A missing flag has none.
+  const valueAt = new Set([plural, area].filter((flag) => flag.at !== -1).map((flag) => flag.at + 1));
+  const rawName = args.find((a, i) => !a.startsWith("--") && !valueAt.has(i));
+  const badPlural = plural.at !== -1 && !NAME_PATTERN.test(plural.value ?? "");
+  const badArea = area.at !== -1 && !/^[a-z][a-z0-9-]*$/.test(area.value ?? "");
+  if (!rawName || !NAME_PATTERN.test(rawName) || badPlural || badArea) {
+    err(START_DOMAIN_USAGE);
     dim("  The name is singular, like Category or LeadSource. Letters and digits only.");
+    dim("  --area takes an area's slot from src/app/(dashboard)/areas.ts, like design.");
     process.exit(1);
   }
-  return { rawName, rawPlural };
+  return { rawName, rawPlural: plural.value, areaSlot: area.value };
+}
+
+/**
+ * The area's slot and its address, read from areas.ts. The address is a
+ * string there, or a ROUTES key looked up in config.ts. Exits if either is
+ * missing, so nothing is written for an area that isn't there.
+ */
+function findArea(srcRoot, slot) {
+  const areasFile = path.join(srcRoot, "app", "(dashboard)", "areas.ts");
+  if (!fs.existsSync(areasFile)) {
+    err("--area needs src/app/(dashboard)/areas.ts, and it is gone.");
+    process.exit(1);
+  }
+  const areas = fs.readFileSync(areasFile, "utf8");
+  const at = areas.indexOf(`slot: "${slot}"`);
+  if (at === -1) {
+    const known = [...areas.matchAll(/slot: "([^"]+)"/g)].map((m) => m[1]);
+    err(`There is no area with slot "${slot}" in areas.ts. Areas: ${known.join(", ") || "none"}.`);
+    process.exit(1);
+  }
+  const rootMatch = /root: (?:"([^"]+)"|ROUTES\.(\w+))/.exec(areas.slice(at));
+  const root = rootMatch?.[1] ?? routeFromConfig(srcRoot, rootMatch?.[2]);
+  if (!root) {
+    err(`Could not read the "${slot}" area's root in areas.ts. Write it as "/dashboard/…" or ROUTES.<key>.`);
+    process.exit(1);
+  }
+  return { slot, root };
+}
+
+function routeFromConfig(srcRoot, key) {
+  if (!key) return undefined;
+  const config = fs.readFileSync(path.join(srcRoot, "app", "(dashboard)", "config.ts"), "utf8");
+  return new RegExp(`\\b${key}: "([^"]+)"`).exec(config)?.[1];
 }
 
 /** Everything that must be true before a single file is written. Exits on failure. */
@@ -1029,25 +1122,31 @@ function writeModuleFiles(n, f, dirs) {
     [path.join(compDir, `${base}-detail-modal.tsx`), generateDetailModalFile(n, f)],
     [path.join(compDir, `delete-${base}-button.tsx`), generateDeleteButtonFile(n)],
     [path.join(compDir, "index.ts"), generateComponentIndexFile(n)],
-    [path.join(pageDir, "page.tsx"), generatePageFile(n)],
-    [path.join(pageDir, "loading.tsx"), generateLoadingFile()],
+    [path.join(pageDir, "page.tsx"), n.area ? generateAreaPageFile(n) : generatePageFile(n)],
   ];
+  // In an area the frame stays on screen while a page loads, and the page you
+  // left holds until the next one is ready. The dashboard's skeleton would
+  // replace the whole frame, side menu and all.
+  if (!n.area) files.push([path.join(pageDir, "loading.tsx"), generateLoadingFile()]);
   for (const [file, content] of files) writeFile(file, content);
 }
 
 function cmdStartDomain(args) {
-  const { rawName, rawPlural } = parseStartDomainArgs(args);
-  const n = domainNames(rawName, rawPlural);
+  const { rawName, rawPlural, areaSlot } = parseStartDomainArgs(args);
   const srcRoot = path.join(process.cwd(), "src");
+  const area = areaSlot ? findArea(srcRoot, areaSlot) : null;
+  const n = domainNames(rawName, rawPlural);
+  n.area = area;
+  n.href = `${area ? area.root : "/dashboard"}/${n.kebab}`;
   const f = detectFeatures(srcRoot);
   const dirs = [
     path.join(srcRoot, "lib", n.kebab),
     path.join(srcRoot, "components", n.kebab),
-    path.join(srcRoot, "app", "(dashboard)", "dashboard", n.kebab),
+    path.join(srcRoot, "app", "(dashboard)", ...n.href.split("/").filter(Boolean)),
   ];
   checkCanScaffold(n, f, dirs);
 
-  header(`Scaffolding ${n.labelPlural} (/dashboard/${n.kebab})`);
+  header(`Scaffolding ${n.labelPlural} (${n.href})`);
   if (!f.permissions) info("Permissions were removed, so nothing is gated.");
   if (!f.blocking) info("The blocking overlay was removed, so mutations use plain useMutation.");
   writeModuleFiles(n, f, dirs);
@@ -1064,7 +1163,7 @@ function printStartDomainNextSteps(n, f, pluralGiven) {
   if (f.permissions) {
     dim(`3. Check the backend names in src/lib/permissions/check.ts, like "${n.resource}:read".`);
   }
-  dim(`${f.permissions ? 4 : 3}. npm run dev:mock and open /dashboard/${n.kebab}. The list shows an error`);
+  dim(`${f.permissions ? 4 : 3}. npm run dev:mock and open ${n.href}. The list shows an error`);
   dim(`   with a retry until the backend has the route. That is the error state working.`);
   console.log("");
   if (pluralGiven) return;
@@ -1325,10 +1424,47 @@ const REMOVABLE = {
     keeps:
       "Auth still works. Everyone who is signed in sees every nav item, and the backend remains the real guard.",
     when: "Your app has no roles, or a single role, and the backend gates everything.",
-    files: ["src/lib/permissions"],
+    files: ["src/lib/permissions", "src/components/layout/section-frame.permissions.test.ts"],
     deps: [],
     docs: ["docs/rules/06-permissions.md"],
     edits: [
+      {
+        file: "src/components/layout/section-frame.tsx",
+        find: 'import { accountCan, type Permission } from "@/lib/permissions";\n',
+        replace: "",
+      },
+      {
+        file: "src/components/layout/section-frame.tsx",
+        find:
+          "  /** Any one of these opens it. Leave it out and everyone signed in may. One line, so `ncube remove permissions` can strip it. */\n" +
+          "  permissions?: Permission[];\n" +
+          "  /** Each of these is needed as well, as a stock page needs `stock.view` beside its own. One line too. */\n" +
+          "  alsoNeeds?: Permission[];\n",
+        replace: "",
+      },
+      {
+        file: "src/components/layout/section-frame.tsx",
+        find:
+          "export function canOpenSection(user: AuthUser, section: FrameSection): boolean {\n" +
+          "  const anyOf = section.permissions ?? [];\n" +
+          "  const hasOne = anyOf.length === 0 || anyOf.some((permission) => accountCan(user, permission));\n" +
+          "  const hasTheRest = (section.alsoNeeds ?? []).every((permission) => accountCan(user, permission));\n" +
+          "  return hasOne && hasTheRest;\n" +
+          "}",
+        replace:
+          "// Permission gating was removed, so everyone signed in may open every page.\n" +
+          "export function canOpenSection(_user: AuthUser, _section: FrameSection): boolean {\n" +
+          "  return true;\n" +
+          "}",
+      },
+      {
+        file: "src/app/(dashboard)/areas.ts",
+        find:
+          "//\n" +
+          "// `permissions` on a page hides it from whoever can't open it, as on a menu\n" +
+          "// item. Leave it out and everyone signed in sees it. Keep it on one line.\n",
+        replace: "",
+      },
       {
         file: "src/app/(dashboard)/layout.tsx",
         find: 'import { useRoleStore, useFilteredNavItems } from "@/lib/permissions";\n',
@@ -1338,8 +1474,8 @@ const REMOVABLE = {
         file: "src/app/(dashboard)/layout.tsx",
         find:
           "  const { setRole, setIsSuperuser, setEffectivePermissions } = useRoleStore();\n" +
-          "  const navItems = useFilteredNavItems(dashboardNavItems);",
-        replace: "  const navItems = dashboardNavItems;",
+          "  const navItems = useFilteredNavItems(MENU_ITEMS);",
+        replace: "  const navItems = MENU_ITEMS;",
       },
       {
         file: "src/app/(dashboard)/layout.tsx",
@@ -1379,7 +1515,10 @@ const REMOVABLE = {
       },
     ],
     // Nav entries keep no dead `permission:` keys behind.
-    strip: [{ file: "src/app/(dashboard)/config.ts", pattern: /^\s*permissions?: .*\n/gm }],
+    strip: [
+      { file: "src/app/(dashboard)/config.ts", pattern: /^\s*permissions?: .*\n/gm },
+      { file: "src/app/(dashboard)/areas.ts", pattern: /^\s*(permissions|alsoNeeds): .*\n/gm },
+    ],
   },
 
   numeric: {
@@ -1528,7 +1667,12 @@ const REMOVABLE = {
       "URL-synced search, filters, sort, pagination, row selection and bulk actions.",
     keeps: "<DataTable> stays — you would render it yourself and own the state.",
     when: "Your app is not list-driven. Think hard: this is most of the template's value.",
-    files: ["src/components/data-view"],
+    files: [
+      "src/components/data-view",
+      // The design page's working list.
+      "src/components/design/tables.tsx",
+      "src/app/(dashboard)/dashboard/design/tables",
+    ],
     deps: [],
     docs: ["docs/rules/07-list-pages.md"],
     // The e2e fixture page is a DataView, so it has to go first.
@@ -1537,6 +1681,24 @@ const REMOVABLE = {
       {
         file: "eslint.config.mjs",
         find: '  "src/components/data-view/**",\n',
+        replace: "",
+      },
+      // The design page's Tables page, out of its side menu.
+      {
+        file: "src/app/(dashboard)/areas.ts",
+        find: "SwatchBook, Table2 }",
+        replace: "SwatchBook }",
+      },
+      {
+        file: "src/app/(dashboard)/areas.ts",
+        find:
+          "        {\n" +
+          "          href: `${ROUTES.design}/tables`,\n" +
+          '          label: "Tables",\n' +
+          "          icon: Table2,\n" +
+          '          title: "Tables",\n' +
+          '          description: "A working list: search, filters, sort, paging, picking rows, and hiding and pinning columns.",\n' +
+          "        },\n",
         replace: "",
       },
     ],
@@ -1568,7 +1730,7 @@ const REMOVABLE = {
 
   "dark-mode": {
     label: "Dark mode",
-    summary: "next-themes, the theme-aware toast surface and the palette's theme switch.",
+    summary: "next-themes, the theme-aware toast surface, and the theme switches in the palette and on the user card.",
     keeps:
       "The .dark token block stays in globals.css — harmless, and it means re-adding dark mode later is one provider.",
     when: "The product is light-only by design.",
@@ -1608,6 +1770,16 @@ const REMOVABLE = {
       {
         file: "src/components/layout/command-palette.tsx",
         find: 'import { ThemeCommand } from "./theme-command";\n',
+        replace: "",
+      },
+      {
+        file: "src/components/layout/user-menu.tsx",
+        find: 'import { ThemeToggleButton } from "./theme-command";\n',
+        replace: "",
+      },
+      {
+        file: "src/components/layout/user-menu.tsx",
+        find: "      <ThemeToggleButton className={FOLD_FADE} />\n",
         replace: "",
       },
       {
@@ -2001,6 +2173,7 @@ ${c.bold}${c.blue}NCube CLI${c.reset} — Next.js scaffolding tool
 ${c.bold}Commands:${c.reset}
   ${c.cyan}init${c.reset} [name]                           Post-clone setup: name, .env, shadcn
   ${c.cyan}startdomain${c.reset} <Name> [--plural <Plural>]  Scaffold a module: list, modal, route, permissions
+              [--area <slot>]                Put it in an area's side menu, not the main menu
   ${c.cyan}listdomains${c.reset}                           List existing domains
   ${c.cyan}setup${c.reset}                                 Install shadcn/ui components
   ${c.cyan}remove${c.reset} <feature> [--dry-run]           Strip an optional subsystem cleanly
@@ -2011,6 +2184,7 @@ ${c.bold}Examples:${c.reset}
   node ncube.js init my-saas
   node ncube.js startdomain Category
   node ncube.js startdomain Person --plural People
+  node ncube.js startdomain Invoice --area accounting
   node ncube.js listdomains
   node ncube.js setup
   node ncube.js remove --list

@@ -19,6 +19,11 @@ form that is several minutes of typing, and the user has no idea it was avoidabl
 ## 2. The rules
 
 - New forms use react-hook-form + zod. Derive the values type with `z.infer`.
+- **`useForm` takes its types from the resolver**: `useForm({ resolver: zodResolver(schema) })`,
+  no type argument. A schema that transforms (a money string to `Big`) has a different input
+  and output, and a type argument would claim they are the same. A component that receives the
+  form then types it `UseFormReturn<z.input<typeof schema>, unknown, z.output<typeof schema>>`.
+  The form that `ncube startdomain` writes does exactly this.
 - `formToPayload(values)` produces the snake_case payload: trims strings, maps `""` →
   `undefined`, drops server-owned fields.
 - **A modal holding typed input must pass `<Modal isDirty>`.**
@@ -43,7 +48,7 @@ form that is several minutes of typing, and the user has no idea it was avoidabl
 | `src/components/shared/form-fields.tsx` | `<Field>` and `<DetailRow>`. |
 
 ```tsx
-const form = useForm<OrderFormValues>({
+const form = useForm({
   resolver: zodResolver(orderFormSchema),
   defaultValues: emptyOrderForm,
 });

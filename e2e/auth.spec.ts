@@ -47,6 +47,8 @@ test("signing out does not tell you your session ended", async ({ page, isMobile
 
   await page.getByRole("button", { name: /test@example\.com/ }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
+  // Sign out asks first, so a stray tap doesn't throw away a half-filled form.
+  await page.getByRole("alertdialog", { name: "Sign out?" }).getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 
@@ -68,6 +70,8 @@ test("signing out revokes the session on the backend, not just in the browser", 
 
   await page.getByRole("button", { name: /test@example\.com/ }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
+  // Sign out asks first, so a stray tap doesn't throw away a half-filled form.
+  await page.getByRole("alertdialog", { name: "Sign out?" }).getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login/);
 
   // Put the old token back, the way someone who copied it would, and try it.
@@ -90,4 +94,63 @@ test("an authenticated API call reaches the backend through the proxy", async ({
 test("an unknown route renders the not-found boundary, not a blank page", async ({ page }) => {
   await page.goto("/no-such-page");
   await expect(page.getByText("Page not found")).toBeVisible();
+});
+
+async function refreshCookie(page: import("@playwright/test").Page): Promise<string | undefined> {
+  return (await page.context().cookies()).find((c) => c.name === "refresh_token")?.value;
+}
+
+test("a reload after the access cookie runs out stays signed in", async ({ page }) => {
+  // The access cookie lasts 2 hours, the refresh token 7 days. The proxy used
+  // to send anyone without an access cookie to sign-in, so coming back after
+  // lunch asked for the password though the session was still good.
+  await signIn(page);
+  const before = await refreshCookie(page);
+  await page.context().clearCookies({ name: "access_token" });
+
+  await page.goto("/dashboard/design/tables");
+  await expect(page).toHaveURL(/\/dashboard\/design\/tables$/);
+  await expect(page.getByRole("heading", { name: "Tables" })).toBeVisible();
+  // The proxy renewed it, and kept the new refresh token: the backend retires the old one.
+  expect(await refreshCookie(page)).not.toBe(before);
+});
+
+test("/me renews a run-out session and keeps the new refresh token", async ({ page }) => {
+  // /me used to answer 401 with no access cookie, and after a renewal it kept
+  // only the new access token. The backend had already retired the old refresh
+  // token, so the next renewal failed and signed the person out.
+  await signIn(page);
+  await page.context().clearCookies({ name: "access_token" });
+
+  const me = await page.request.get("/api/auth/me");
+  expect(me.status()).toBe(200);
+  const renewed = await page.request.post("/api/auth/refresh");
+  expect(renewed.status(), "the refresh token /me saved still works").toBe(200);
+});
+
+test("signing in goes back to the page you were on, query and all", async ({ page }) => {
+  // The proxy and the session dialog both put ?redirect= on the sign-in page,
+  // and sign-in used to ignore it and land on the dashboard every time.
+  await page.goto("/dashboard/design/tables?orders.q=ORD-1050");
+  await expect(page).toHaveURL(/\/login\?redirect=/);
+  await page.getByLabel("Email").fill("test@example.com");
+  await page.getByLabel("Password").fill("hunter2");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/design\/tables\?orders\.q=ORD-1050$/);
+});
+
+test("a server that can't be reached says so, and Try again recovers", async ({ page }) => {
+  // The dashboard used to ignore a failed /me and stay an empty shell, with no
+  // name, no menu and no way out. A 503 is the server, not the session.
+  await signIn(page);
+  await page.route("**/api/auth/me", (route) =>
+    route.fulfill({ status: 503, contentType: "application/json", body: '{"detail":"The server could not be reached"}' }),
+  );
+  await page.goto("/dashboard/design/tables");
+  await expect(page.getByRole("alert").filter({ hasText: "Can't reach the server" })).toBeVisible();
+  await expect(page.getByText("Your session has ended")).toHaveCount(0);
+
+  await page.unroute("**/api/auth/me");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "Tables" })).toBeVisible();
 });

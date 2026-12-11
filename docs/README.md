@@ -16,6 +16,7 @@ Everything written down about this template, and what each thing is for.
 | Document | What it is for |
 |---|---|
 | [`../RELEASE_NOTES.md`](../RELEASE_NOTES.md) | What changed in each version of the template. |
+| [`REBRAND.md`](REBRAND.md) | **Making the template's look your project's.** Every place the brand lives: the colour lines, the fonts, the logo, the icons, the wash. |
 | [`OPTIONAL_PARTS.md`](OPTIONAL_PARTS.md) | **What you can delete.** Every optional subsystem, what it costs to keep, and the one command that removes it cleanly. Generated from `ncube.js` — read this early, while removal is still easy. |
 
 ## Which one do I read?
@@ -24,6 +25,7 @@ Everything written down about this template, and what each thing is for.
 |---|---|
 | get the app running | [`../README.md`](../README.md) |
 | strip out what my project won't use | [`OPTIONAL_PARTS.md`](OPTIONAL_PARTS.md) |
+| give the project its own colours, fonts and logo | [`REBRAND.md`](REBRAND.md) |
 | understand the shape of the codebase | the architecture guide |
 | know whether I am allowed to do X | the matching file in [`rules/`](rules/README.md) |
 | check myself before opening a PR | the new-feature checklist at the end of [`../CLAUDE.md`](../CLAUDE.md) |

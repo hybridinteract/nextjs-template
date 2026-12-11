@@ -1,8 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { Check, Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import { notify } from "@/lib/toast";
 import { Field } from "@/components/shared";
+import { HelpTip } from "@/components/shared/help-tip";
+import { SearchableSelect } from "@/components/shared/searchable-select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -70,9 +73,31 @@ export function FieldsSection() {
         <Field label="Notes">
           <Textarea placeholder="Anything the next person should know" />
         </Field>
+        <CityField />
         <ChoiceFields />
       </div>
     </Showcase>
+  );
+}
+
+const CITIES = [
+  { value: "kochi", label: "Kochi" },
+  { value: "chennai", label: "Chennai" },
+  { value: "pune", label: "Pune" },
+  { value: "jaipur", label: "Jaipur" },
+];
+
+/** A list too long to scroll by eye gets a search box: SearchableSelect. A word that needs explaining gets a HelpTip. */
+function CityField() {
+  const [city, setCity] = useState("");
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-1.5">
+        <Label>Delivery city</Label>
+        <HelpTip label="About delivery city">Where the order ships. It sets the courier and the tax.</HelpTip>
+      </div>
+      <SearchableSelect options={CITIES} value={city} onChange={setCity} placeholder="Pick a city" searchPlaceholder="Search cities…" />
+    </div>
   );
 }
 

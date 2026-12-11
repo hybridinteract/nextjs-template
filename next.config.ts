@@ -58,9 +58,6 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  experimental: {
-    optimizePackageImports: ["lucide-react"],
-  },
   // Don't advertise the framework version to anyone scanning for known CVEs.
   poweredByHeader: false,
   async headers() {

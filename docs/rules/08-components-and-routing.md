@@ -1,7 +1,7 @@
 # Components & Routing
 
 > Read this before you add a page, a route, a dialog, or a provider.
-> Last verified against the code: 30 Sep 2026.
+> Last verified against the code: 11 Dec 2026.
 
 Guardrail: [`../../CLAUDE.md`](../../CLAUDE.md) §8.
 
@@ -28,7 +28,9 @@ page component that carries the directive drags its whole subtree in with it.
 - Reach for the shared barrel before writing a new control.
 - Import route strings from `ROUTES` in `app/(dashboard)/config.ts`. Never inline
   `/dashboard/orders` in a component.
-- `config.ts` is **pure data** — zero JSX, zero hooks.
+- `config.ts` is **pure data** — zero JSX, zero hooks. So is `areas.ts`.
+- A part of the app with several pages of its own (Settings, Accounting) is an **area**
+  with a side menu, not a row of tabs or a long main menu. See "Areas" below.
 
 ## 3. How it works here
 
@@ -114,10 +116,43 @@ which `useDataView` and `useTabState` both read, cannot run during static preren
 Setting it once beats wrapping every list page in its own `<Suspense>`.
 
 **Tab state persists to the URL.** Use `useTabState` when the component owns its tabs, or
-`useZustandTabSync` when a store already holds `activeTab`. Do not hand-roll `?tab=`.
+`useZustandTabSync` when a store already holds `activeTab`. Do not hand-roll `?tab=`. Both
+write with `window.history.replaceState`, so a tab switch does not render the page on the
+server again.
 
 **Nav grouping.** A `group` on a nav item becomes a sidebar section heading. Past about
 eight modules a flat list stops being scannable.
+
+**Areas.** Past that, a part of the app with many pages gets its own side menu instead of
+more main-menu rows. The design system (`/dashboard/design`) is built this way, so there
+is always one to copy. An area is three things:
+
+1. **Its data**, in `app/(dashboard)/areas.ts`: a `MenuArea` with a `slot`, a name and
+   icon, its `root` folder, and `groups` of pages. Each page has its own `href`, a menu
+   `label`, an `icon` (the folded menu shows only icons), and the `title` and
+   `description` shown above it. Add the area to `MENU_AREAS`. That puts its pages in ⌘K
+   and keeps its frame on screen as you move between them (`dashboard/template.tsx`).
+2. **Its layout**, `dashboard/<root>/layout.tsx`, a `"use client"` file that renders
+   `<SectionFrame area={…}>`. Client, because the area's icons can't pass from the server.
+3. **Its pages**, one folder each under the root. A page renders only its view: the frame
+   gives it its title. An area page has no `loading.tsx`. The frame stays on screen and the
+   page you left holds until the next is ready, where the dashboard's skeleton would
+   replace the side menu too.
+
+`root` with a `home` gives the area its own address: a card per group (`<AreaHome>`).
+`permissions` on a page hides it, from the menu, the cards and ⌘K, from anyone who can't
+open it. A group left empty disappears. Keep `permissions` on one line, so
+`ncube remove permissions` can strip it.
+
+From 1024px the side menu sits beside the page and the main menu tucks behind it. It folds
+to icons, and the fold is kept per browser. Below 1024px a "pick a page" button under the
+title opens the same groups in a sheet.
+
+`node ncube.js startdomain Invoice --area accounting` builds a module inside an area: the
+page under the area's folder, and the page at the end of its last group. Move it to
+another group by hand if it belongs there. `section-frame.test.ts` fails if a page folder
+under an area is missing from its groups, because that page would be reachable only by
+typing its address, and opening it throws.
 
 ## 4. Deliberately not done
 
@@ -128,6 +163,7 @@ eight modules a flat list stops being scannable.
 | **`@/components/shared` cannot be imported from a Server Component** | Its barrel pulls in `lazy.tsx`, which calls `dynamic(..., { ssr: false })`. From a `page.tsx`, import the component by its own path. The build error points at `lazy.tsx`, not at your import, so this is worth remembering. |
 | **No route-level permission checks** | See [`06-permissions.md`](06-permissions.md) §4. |
 | **No `robots.txt`** | Nothing public needs hiding. The dashboard sits behind the proxy, and the sign-in pages carry `noindex`, which does more than a `robots.txt` block: a blocked page is never fetched, so its `noindex` is never read, and its address can still be listed. Herbally IP has one. Add it when there is something public to keep out. |
+| **No tabs for an area's pages** | Tabs on one page keep one address, so Back leaves the area instead of going to the last page, and a row of more than a few tabs wraps on a laptop and scrolls sideways on a phone. Each page of an area is its own address instead, so Back and bookmarks work. |
 | **No signed-in state in the public header** | Knowing needs the cookie, and reading it makes every public page render per request. "Sign in" already takes a signed-in person to the dashboard. |
 
 ## 5. New module checklist
@@ -136,7 +172,8 @@ eight modules a flat list stops being scannable.
 2. `loading.tsx` — a skeleton matching the page's shape.
 3. `<XView>` carries `"use client"` and owns interaction state.
 4. Detail and edit go in one `<Modal>` with `mode` view↔edit.
-5. Add the route to `ROUTES` and the nav item to `dashboardNavItems`.
+5. Add the route to `ROUTES` and the nav item to `dashboardNavItems`. In an area, add the
+   page to the area's group in `areas.ts` instead, and skip `loading.tsx`.
 
 ## 6. How to re-check this doc
 
