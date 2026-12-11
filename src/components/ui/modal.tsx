@@ -11,7 +11,7 @@ import {
 	useContext,
 } from "react";
 import { createPortal } from "react-dom";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { X, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -164,7 +164,7 @@ function ModalPanel({
 	const [show, setShow] = useState(isOpen);
 	if (isOpen && !show) setShow(true);
 
-	// Lowered on a timer rather than framer-motion's `onAnimationComplete`, which
+	// Lowered on a timer rather than Motion's `onAnimationComplete`, which
 	// does not fire for this setup at all — the panel would slide out of view and
 	// then sit in the DOM forever, one stale subtree per record the user opened.
 	// The timer shares TRANSITION_MS with the animation below so the two cannot

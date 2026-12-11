@@ -573,10 +573,11 @@ function generateFormFile(n) {
   return `"use client";
 
 import { Controller, type UseFormReturn } from "react-hook-form";
+import type { z } from "zod";
 import {
   ${n.CONST}_STATUS_LABELS,
   ${n.CONST}_STATUSES,
-  type ${n.Singular}FormValues,
+  type ${n.singular}FormSchema,
 } from "@/lib/${n.kebab}";
 import { Field } from "@/components/shared";
 import { Input } from "@/components/ui/input";
@@ -585,7 +586,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 export const ${n.CONST}_FORM_ID = "${idPrefix}-form";
 
 interface ${n.Singular}FormProps {
-  form: UseFormReturn<${n.Singular}FormValues>;
+  form: UseFormReturn<
+    z.input<typeof ${n.singular}FormSchema>,
+    unknown,
+    z.output<typeof ${n.singular}FormSchema>
+  >;
   onSubmit: React.FormEventHandler<HTMLFormElement>;
 }
 
@@ -654,7 +659,6 @@ import {
   useCreate${n.Singular},
   useUpdate${n.Singular},
   type ${n.Singular},
-  type ${n.Singular}FormValues,
 } from "@/lib/${n.kebab}";
 ${permissionImport}import { formatDateTime } from "@/lib/date-utils";
 import { useResetOnOpen } from "@/lib/forms";
@@ -684,7 +688,7 @@ export function ${n.Singular}DetailModal({ isOpen, recordId, onClose }: ${n.Sing
 ${canLines}  const [mode, setMode] = useState<ModalMode>("edit");
   useResetOnOpen(isOpen, () => setMode(recordId ? "view" : "edit"));
 
-  const form = useForm<${n.Singular}FormValues>({
+  const form = useForm({
     resolver: zodResolver(${n.singular}FormSchema),
     defaultValues: empty${n.Singular}Form,
   });

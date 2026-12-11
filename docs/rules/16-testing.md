@@ -23,7 +23,7 @@ desktop and a bottom sheet on mobile passes in jsdom whatever the code does.
 
 That is not theoretical. Both real bugs found in this codebase were of exactly that shape:
 
-- **The Modal never unmounted.** framer-motion's `onAnimationComplete` does not fire in this
+- **The Modal never unmounted.** Motion's `onAnimationComplete` does not fire in this
   setup, so every panel slid out of view and then stayed in the DOM forever. jsdom runs no
   animation, so there was nothing to complete and nothing to catch.
 - **The empty state flashed while a query retried.** A timing problem, over a real network
@@ -54,7 +54,7 @@ document somebody acted on.
 
 | File | Responsibility |
 |---|---|
-| `vitest.config.ts` | jsdom, `@/` alias read from tsconfig, `e2e/` excluded. |
+| `vitest.config.mts` | jsdom, `@/` alias read from tsconfig by Vite itself, `e2e/` excluded. `.mts` because the package is CommonJS. |
 | `vitest.setup.ts` | jest-dom matchers, RTL cleanup, and stubs for `matchMedia` / `scrollIntoView` — jsdom implements neither, and both are read during render. |
 | `playwright.config.ts` | Two projects (desktop, mobile). `webServer` starts the app **and** the mock API. |
 | `scripts/mock-api.mjs` | The handful of auth endpoints the suite touches. `npm run dev:mock` uses it too, which is why it lives outside `e2e/`. Not a mock framework — keep it small. |

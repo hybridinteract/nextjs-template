@@ -36,7 +36,7 @@ export interface AuthUser {
 
 // ── Zod schemas ────────────────────────────────────────────────────────────────
 export const loginFormSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: z.string().trim().pipe(z.email("Invalid email address")),
   password: z.string().min(1, "Password is required"),
 });
 
@@ -44,7 +44,7 @@ export type LoginFormValues = z.infer<typeof loginFormSchema>;
 
 export const updateProfileSchema = z.object({
   fullName: z.string().min(1, "Name is required").max(100),
-  email: z.string().email("Invalid email address"),
+  email: z.string().trim().pipe(z.email("Invalid email address")),
 });
 
 export type UpdateProfileValues = z.infer<typeof updateProfileSchema>;

@@ -27,7 +27,7 @@ const mock = spawn(process.execPath, ["scripts/mock-api.mjs"], {
 
 // An env var already set wins over `.env`, so this overrides NEXT_PUBLIC_API_URL
 // for this run only. Playwright's webServer does the same.
-const next = spawn("npx", ["next", "dev", "--turbopack"], {
+const next = spawn("npx", ["next", "dev"], {
   stdio: "inherit",
   env: { ...process.env, NEXT_PUBLIC_API_URL: `http://localhost:${MOCK_API_PORT}` },
 });

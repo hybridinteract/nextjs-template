@@ -6,14 +6,20 @@ on:
   pull_request:
     branches: [main]
 
+# Least privilege: the job only reads the code. Nothing here writes to the repo.
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      # The Node version lives in .nvmrc, which `nvm use` reads too. Keep package.json
+      # `engines` and `@types/node` on the same major.
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci

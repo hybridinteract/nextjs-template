@@ -1,6 +1,5 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
-import tsconfigPaths from "vite-tsconfig-paths";
 
 /**
  * Unit and component tests.
@@ -10,11 +9,15 @@ import tsconfigPaths from "vite-tsconfig-paths";
  * The short version: if the assertion depends on a real layout, a real animation
  * or a real network round trip, jsdom cannot see it and it belongs in Playwright.
  *
- * `vite-tsconfig-paths` reads the `@/*` alias from tsconfig, so there is no
- * second copy of the path map to keep in step.
+ * Vite reads the `@/*` alias from tsconfig (`resolve.tsconfigPaths`), so there is
+ * no second copy of the path map to keep in step.
+ *
+ * `.mts` because this file is ESM and the package is CommonJS (`ncube.js` uses
+ * `require`, so there is no `"type": "module"`). As `.ts`, Vite warns about the mix.
  */
 export default defineConfig({
-  plugins: [react(), tsconfigPaths()],
+  plugins: [react()],
+  resolve: { tsconfigPaths: true },
   test: {
     environment: "jsdom",
     globals: true,

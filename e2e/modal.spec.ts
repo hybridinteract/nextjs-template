@@ -13,7 +13,7 @@ async function openDetail(page: Page) {
 }
 
 test("closing a modal removes it from the DOM, not just from view", async ({ page }) => {
-  // This is a regression test for a real bug. framer-motion's
+  // This is a regression test for a real bug. Motion's
   // `onAnimationComplete` never fires in this setup, so the panel slid out of
   // sight and then stayed mounted — one stale subtree per record ever opened.
   // jsdom cannot catch it: it runs no animation, so nothing to complete.

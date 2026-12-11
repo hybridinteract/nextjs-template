@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 import { CheckSquare, Trash2, X } from "lucide-react";
 import { notify } from "@/lib/toast";
 import { Button } from "@/components/ui/button";

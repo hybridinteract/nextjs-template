@@ -47,6 +47,12 @@ root `error.tsx` would replace the whole screen and strand the user on a dead pa
 `error.digest` is surfaced in the UI on purpose. In production the client-side stack is
 stripped, so the digest is the only handle that ties a user's report to a server log line.
 
+"Try again" calls `retry()`, which fetches the segment's server data again and then
+re-renders. Don't call `reset()` there: it only re-renders on the client, so a page whose
+server render failed fails again the same way. `error` is typed `unknown`, because a Client
+Component can throw anything, `null` included. Read the digest with `errorDigest(error)`
+(`@/lib/utilities`), never `error.digest`.
+
 ### Session expiry
 
 `apiClient` raises a flag; it does not navigate.

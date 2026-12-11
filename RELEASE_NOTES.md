@@ -11,6 +11,53 @@ Follow [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`
 
 ---
 
+## [0.4.0] — 2026-12-11
+
+Every package brought to December 2026, as Credon did in its PR #2 (issue #3 here). Five
+major upgrades, and the code changes they need. `npm audit` is clean.
+
+**Breaking:** Node 26 or later. `framer-motion` is now `motion`, zod 3 is now zod 4, and
+`vitest.config.ts` is now `vitest.config.mts`. A project merging this needs the code changes
+below in its own files too.
+
+### Changed
+
+- Minor upgrades: Next.js and `eslint-config-next` 16.5.1, React 19.3, TanStack Query 5.108,
+  Zustand 5.1, Tailwind 4.3, radix-ui 1.8, react-hook-form 7.92, Playwright 1.65.
+- Major upgrades:
+  - `framer-motion` is replaced by its successor `motion` 15, imported from `motion/react`.
+    Same API, so only the imports changed (`modal.tsx`, `bulk-action-bar.tsx`).
+  - zod 4.6 with `@hookform/resolvers` 7. Emails use `z.email()`.
+  - `tailwind-merge` 3, which knows Tailwind 4's class names. `cn()` needed no change.
+  - lucide-react 1. Icons are hidden from screen readers by default, so an icon-only button
+    needs its own `aria-label`.
+  - Vitest 5 with jest-dom 8 and jsdom 31.
+  - TypeScript 6.0, held below 6.1 because typescript-eslint and `eslint-config-next` require
+    it. ESLint stays on 9 until the plugins `eslint-config-next` bundles support 10.
+- `useForm` takes its types from the resolver, with no type argument: in the login form, the
+  `ncube` generator and rule 09. The form fields component `ncube` writes types the form with
+  the schema's input and output apart, so a schema that transforms still type-checks.
+- The three error boundaries call `retry()` (Next 16.3), which fetches the server data again,
+  instead of `reset()`, which only re-renders. `error` is typed `unknown` and read through
+  `errorDigest()` (`@/lib/utilities`), so a thrown non-`Error` cannot crash the boundary.
+- `vitest.config.mts` uses Vite's own `resolve.tsconfigPaths`, and `vite-tsconfig-paths` is
+  gone. `tsconfig.json` type-checks `*.mts`.
+- Node 26 (the active LTS): `.nvmrc`, `engines`, `@types/node` 26, and CI reads `.nvmrc`.
+- CI uses `actions/checkout` and `actions/setup-node` v7 with a read-only token.
+- `--turbopack` is gone from `dev` and `dev:mock` (the default since Next 16), and so is
+  `optimizePackageImports: ["lucide-react"]` (Next does it already).
+- `AGENTS.md` is committed. `next dev` writes it on every start.
+- `@types/big.js` moved to `devDependencies`.
+
+### Fixed
+
+- Sign-in trims the email before checking it, and so does `updateProfileSchema`. A pasted
+  `" name@example.com "` was refused as an invalid address.
+- The sidebar's collapse button and the mobile menu button had no name for screen readers.
+  They now have an `aria-label`.
+
+---
+
 ## [0.3.0] — 2026-09-30
 
 What Influen and Herbally IP learned after they were built from 0.2.0. Their bug fixes,

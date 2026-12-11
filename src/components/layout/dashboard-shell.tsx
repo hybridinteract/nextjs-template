@@ -188,6 +188,7 @@ export function DashboardShell({
             variant="ghost"
             size="icon"
             className="size-7 text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             onClick={() => setCollapsed((c) => !c)}
           >
             {collapsed ? (
@@ -254,7 +255,12 @@ export function DashboardShell({
         <header className="flex lg:hidden h-14 items-center border-b px-4 gap-3">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-8">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              >
                 {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
               </Button>
             </SheetTrigger>

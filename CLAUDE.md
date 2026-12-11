@@ -10,7 +10,11 @@ file; go there before changing behaviour, not just before reading it.
 
 Stack: Next.js 16 (App Router, RSC) · React 19 · TypeScript (strict) · TanStack Query v5 ·
 Zustand · Tailwind v4 (CSS-var tokens) · shadcn/Radix · react-hook-form + zod · sonner ·
-framer-motion · lucide-react · big.js. Path alias `@/*` → `src/*`.
+Motion (`motion/react`) · lucide-react · big.js. Path alias `@/*` → `src/*`.
+
+`AGENTS.md` is written by `next dev` on every start. Commit it as it is. It points to the
+Next.js docs bundled in `node_modules/next/dist/docs/`, which match the installed version:
+read those before relying on what you remember of the Next.js API.
 
 **Before claiming done, all four must pass:**
 
@@ -214,6 +218,9 @@ already holds `activeTab`. Don't hand-roll `?tab=`.
 
 - New forms use **react-hook-form + zod**. `formToPayload(values)` produces the snake_case
   payload (trims, maps `""` → `undefined`).
+- `useForm({ resolver: zodResolver(schema) })` with **no type argument**: the types come from
+  the schema. A component that receives the form types it
+  `UseFormReturn<z.input<typeof schema>, unknown, z.output<typeof schema>>`.
 - **A modal holding typed input must pass `<Modal isDirty>`** or one stray Escape wipes it —
   and dirtiness compares against *the state the form opened with*, never against empty.
 - **It must also clear that state**, via `useResetOnOpen(isOpen, reset)` (`@/lib/forms`), a
@@ -319,6 +326,8 @@ already holds `activeTab`. Don't hand-roll `?tab=`.
 
 - Four boundaries, four blast radii: `app/(dashboard)/dashboard/error.tsx` (keeps the shell),
   `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx`. **Don't delete any of them.**
+- "Try again" calls `retry()`, not `reset()`: only `retry()` fetches the server data again.
+  `error` is `unknown`; read its digest with `errorDigest(error)` (`@/lib/utilities`).
 - Narrow with `err instanceof AppError`, never a string match on the message.
 - Log through `logger` (`@/lib/utilities`), never a bare `console.error`.
 - **Never navigate because a request failed.** A failed refresh raises the session flag and

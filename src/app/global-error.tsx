@@ -1,5 +1,8 @@
 "use client";
 
+// Imported directly rather than through the barrel: this file loads as little as it can.
+import { errorDigest } from "@/lib/utilities/error-digest";
+
 /**
  * The last resort: an error thrown by the root layout itself.
  *
@@ -10,11 +13,12 @@
  */
 export default function GlobalError({
   error,
-  reset,
+  retry,
 }: {
-  error: Error & { digest?: string };
-  reset: () => void;
+  error: unknown;
+  retry: () => void;
 }) {
+  const digest = errorDigest(error);
   return (
     <html lang="en">
       <body
@@ -37,7 +41,7 @@ export default function GlobalError({
           <p style={{ fontSize: "0.875rem", color: "#71717a", margin: "0 0 1.25rem" }}>
             The application failed to start. Reloading usually clears it.
           </p>
-          {error.digest && (
+          {digest && (
             <p
               style={{
                 fontSize: "0.75rem",
@@ -46,11 +50,11 @@ export default function GlobalError({
                 margin: "0 0 1.25rem",
               }}
             >
-              Reference: {error.digest}
+              Reference: {digest}
             </p>
           )}
           <button
-            onClick={reset}
+            onClick={() => retry()}
             style={{
               border: "1px solid #e4e4e7",
               background: "#fff",
